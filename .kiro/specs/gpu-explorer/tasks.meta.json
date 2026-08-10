@@ -125,6 +125,16 @@
         "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
         "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
         "timestamp": 1786355195748
+      },
+      {
+        "executionId": "df5c2ad6-00be-4470-9490-9e9d45378822",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786359171803
+      },
+      {
+        "executionId": "df5c2ad6-00be-4470-9490-9e9d45378822",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786359237969
       }
     ],
     "4.1 Implement simulation engine core in `src/lib/sim/engine.ts`": [
@@ -137,6 +147,11 @@
         "executionId": "df5c2ad6-00be-4470-9490-9e9d45378822",
         "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
         "timestamp": 1786358369111
+      },
+      {
+        "executionId": "df5c2ad6-00be-4470-9490-9e9d45378822",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786359131599
       }
     ],
     "4.2 Implement Web Worker wrapper in `src/lib/sim/sim-worker.ts`": [
@@ -144,6 +159,16 @@
         "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
         "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
         "timestamp": 1786355196345
+      },
+      {
+        "executionId": "df5c2ad6-00be-4470-9490-9e9d45378822",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786359275852
+      },
+      {
+        "executionId": "42291bbb-7249-457c-a0a5-aca2af6bb97b",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786359717105
       }
     ],
     "4.3 Implement Web Worker manager in `src/lib/sim/worker-manager.ts`": [
@@ -151,6 +176,16 @@
         "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
         "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
         "timestamp": 1786355196543
+      },
+      {
+        "executionId": "df5c2ad6-00be-4470-9490-9e9d45378822",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786359276719
+      },
+      {
+        "executionId": "42291bbb-7249-457c-a0a5-aca2af6bb97b",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786359718054
       }
     ],
     "5.1 Implement Coalescing Analyzer in `src/lib/analyzers/coalescing-analyzer.ts`": [
@@ -508,6 +543,13 @@
         "executionId": "df5c2ad6-00be-4470-9490-9e9d45378822",
         "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
         "timestamp": 1786358348156
+      }
+    ],
+    "4. Simulation engine (Web Worker)": [
+      {
+        "executionId": "42291bbb-7249-457c-a0a5-aca2af6bb97b",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786359718200
       }
     ]
   }
