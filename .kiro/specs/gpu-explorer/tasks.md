@@ -102,22 +102,22 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Run simulation twice with identical inputs, verify byte-identical `EventLog`
     - **Validates: Requirements 2.3, 3.2**
 
-- [ ] 5. Analysis modules
-  - [ ] 5.1 Implement Coalescing Analyzer in `src/lib/analyzers/coalescing-analyzer.ts`
+- [x] 5. Analysis modules
+  - [x] 5.1 Implement Coalescing Analyzer in `src/lib/analyzers/coalescing-analyzer.ts`
     - Accept `Uint32Array` of 32 thread addresses
     - Compute number of 128-byte memory transactions
     - Calculate efficiency: `(minTransactions / transactionCount) * 100`
     - Return `CoalescingResult` with transactionCount, minTransactions, efficiency, transactions
     - _Requirements: 7.1, 7.5_
 
-  - [ ] 5.2 Implement Divergence Detector in `src/lib/analyzers/divergence-detector.ts`
+  - [x] 5.2 Implement Divergence Detector in `src/lib/analyzers/divergence-detector.ts`
     - Accept `WarpState` and `BranchInstruction`
     - Compute 32-bit active masks for each execution path
     - Calculate wasted instruction slots as sum of inactive lanes across diverged instructions
     - Identify reconvergence point
     - _Requirements: 9.1, 9.4_
 
-  - [ ] 5.3 Implement Bank Conflict Analyzer in `src/lib/analyzers/bank-conflict-analyzer.ts`
+  - [x] 5.3 Implement Bank Conflict Analyzer in `src/lib/analyzers/bank-conflict-analyzer.ts`
     - Accept `Uint32Array` of 32 thread addresses
     - Compute bank assignments as `address % 32`
     - Calculate conflict degree (max threads per bank)
@@ -125,7 +125,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Detect conflict-free (all distinct banks)
     - _Requirements: 11.1, 11.5_
 
-  - [ ] 5.4 Implement Occupancy Calculator in `src/lib/analyzers/occupancy-calculator.ts`
+  - [x] 5.4 Implement Occupancy Calculator in `src/lib/analyzers/occupancy-calculator.ts`
     - Accept `OccupancyParams` (registers 1-255, shared memory, block size) and `ArchitectureProfile`
     - Compute warp limits by each resource (registers, shared memory, block size)
     - Calculate `achievedOccupancy = activeWarps / maxWarps` where `activeWarps = min(all limits)`
@@ -133,14 +133,14 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Handle zero occupancy with specific error
     - _Requirements: 12.1, 12.6_
 
-  - [ ] 5.5 Implement Performance Analyzer in `src/lib/analyzers/performance-analyzer.ts`
+  - [x] 5.5 Implement Performance Analyzer in `src/lib/analyzers/performance-analyzer.ts`
     - Accept `EventLog` and analyze within 3 seconds
     - Identify bottlenecks exceeding 15% of total execution time or 30% throughput deviation
     - Return up to 10 `Bottleneck` entries sorted by severity descending
     - Include issue description, affected components, quantified impact, suggested optimization
     - _Requirements: 16.1, 16.2_
 
-  - [ ] 5.6 Implement Roofline Calculator in `src/lib/analyzers/roofline-calculator.ts`
+  - [x] 5.6 Implement Roofline Calculator in `src/lib/analyzers/roofline-calculator.ts`
     - Compute ridge point: `peakFlops / memoryBandwidth`
     - Classify intensity as "compute-bound" (≥ ridge) or "memory-bound" (< ridge)
     - Derive peak compute from SM count + clock, peak bandwidth from memory bandwidth field
@@ -184,23 +184,23 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Verify: every returned bottleneck exceeds 15% execution time or 30% throughput deviation; sorted by severity; at most 10 entries
     - **Validates: Requirements 16.1**
 
-- [ ] 6. Checkpoint - Ensure all tests pass
+- [~] 6. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 
 - [ ] 7. Zustand state management
-  - [ ] 7.1 Implement Simulation slice in `src/store/simulation-slice.ts`
+  - [~] 7.1 Implement Simulation slice in `src/store/simulation-slice.ts`
     - State: config, eventLog, stateSnapshots (Map<cycle, SimState>), status, error
     - Actions: initSimulation, runSimulation, resetSimulation
     - Wire to `SimWorkerManager` for dispatching to Web Worker
     - _Requirements: 19.1_
 
-  - [ ] 7.2 Implement UI slice in `src/store/ui-slice.ts`
+  - [~] 7.2 Implement UI slice in `src/store/ui-slice.ts`
     - State: panel visibility, panel sizes, selectedEntityId, zoomLevel, zoomTarget, activeMode, activeExperiment
     - Actions: selectEntity, setZoomLevel, togglePanel, resizePanel, setMode
     - _Requirements: 19.1_
 
-  - [ ] 7.3 Implement Playback slice in `src/store/playback-slice.ts`
+  - [~] 7.3 Implement Playback slice in `src/store/playback-slice.ts`
     - State: currentIndex, totalEvents, speed, status, isAtStart, isAtEnd
     - Actions: play, pause, stepForward, stepBackward, jumpTo, setSpeed
     - Step forward advances by exactly 1 event; step backward reverts by exactly 1
@@ -208,14 +208,14 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Auto-pause when playback reaches last event
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 19.1_
 
-  - [ ] 7.4 Create combined store in `src/store/index.ts`
+  - [~] 7.4 Create combined store in `src/store/index.ts`
     - Combine all slices into single Zustand store
     - Ensure subscriber notification within one animation frame (16ms)
     - Implement state serialization for snapshots
     - Handle subscriber callback failures (continue notifying remaining, log failure)
     - _Requirements: 19.1, 19.2, 19.3_
 
-  - [ ] 7.5 Implement state serialization and deserialization in `src/store/serialization.ts`
+  - [~] 7.5 Implement state serialization and deserialization in `src/store/serialization.ts`
     - Serialize complete application state to JSON with 10 significant digits for floats
     - Deserialize with Zod schema validation, apply defaults for missing optional fields
     - Reject malformed/invalid input with field-path error messages
@@ -237,25 +237,25 @@ This plan implements the GPU Explorer educational web application using Next.js,
 
 
 - [ ] 8. Workspace layout and panels
-  - [ ] 8.1 Implement `WorkspaceLayout` component with 4 resizable panels
+  - [~] 8.1 Implement `WorkspaceLayout` component with 4 resizable panels
     - Explorer_Panel (20% width, left), Central visualization, Inspector_Panel (20% width, right), Timeline (25% viewport height, min 150px)
     - Resizable dividers maintaining minimum sizes: 200px for side panels, 150px for Timeline
     - Prevent dividers from crossing panel boundaries
     - Professional color palette (no 3D effects, neon colors, or gamer aesthetics)
     - _Requirements: 1.1, 1.2, 1.4_
 
-  - [ ] 8.2 Implement responsive behavior for viewports below 1024px
+  - [~] 8.2 Implement responsive behavior for viewports below 1024px
     - Collapse Explorer_Panel and Inspector_Panel into overlays
     - Provide labeled toggle buttons indicating each panel name
     - _Requirements: 1.3_
 
-  - [ ] 8.3 Implement `ExplorerPanel` with GPU hierarchy tree navigation
+  - [~] 8.3 Implement `ExplorerPanel` with GPU hierarchy tree navigation
     - Display GPU component hierarchy (Grid → Blocks → Warps → Threads)
     - Clicking a node navigates central visualization to that component at appropriate zoom level
     - Transition animation completing within 500ms
     - _Requirements: 6.5_
 
-  - [ ] 8.4 Implement `InspectorPanel` for selected element details
+  - [~] 8.4 Implement `InspectorPanel` for selected element details
     - Display properties, registers (up to 16), memory addresses (up to 8 recent), current instruction, execution state
     - Show thread state: executing, stalled, completed, or diverged
     - For inactive threads, display last known state before deactivation
@@ -267,19 +267,19 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Verify: Explorer/Inspector ≥ 200px; Timeline ≥ 150px; no divider crosses another boundary; sum of panels equals viewport width
     - **Validates: Requirements 1.2**
 
-- [ ] 9. Checkpoint - Ensure all tests pass
+- [~] 9. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 
 - [ ] 10. Playback controls and Timeline
-  - [ ] 10.1 Implement `PlaybackControls` component
+  - [~] 10.1 Implement `PlaybackControls` component
     - Play, pause, step-forward, step-backward buttons with mouse click and keyboard shortcuts
     - Speed control with multipliers: 0.25x, 0.5x, 1x, 2x, 4x (update within 100ms)
     - Display current event index and total event count while paused
     - Disable step-forward at last event; disable step-backward at first event
     - _Requirements: 4.1, 4.4, 4.5, 4.6, 4.7_
 
-  - [ ] 10.2 Implement `TimelinePanel` with event track
+  - [~] 10.2 Implement `TimelinePanel` with event track
     - Horizontal chronological sequence supporting 1000+ events with horizontal scrolling
     - Visual markers distinguishing event types (instruction, memory, synchronization, stall)
     - Click event marker to update all panels to that event state within 500ms
@@ -289,14 +289,14 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
 
 - [ ] 11. Visualization system (SVG/Canvas)
-  - [ ] 11.1 Implement `GPUComponentRenderer` with SVG/Canvas rendering
+  - [~] 11.1 Implement `GPUComponentRenderer` with SVG/Canvas rendering
     - Render GPU component tree at current zoom level
     - Draw Grid, Blocks, Warps, Threads, SM components, Memory hierarchy
     - Use SVG or Canvas elements only (no WebGL or 3D libraries)
     - Professional visual style with color encoding meaning
     - _Requirements: 21.3, 1.4_
 
-  - [ ] 11.2 Implement `SemanticZoomController` with progressive disclosure
+  - [~] 11.2 Implement `SemanticZoomController` with progressive disclosure
     - At least 3 discrete semantic zoom levels: conceptual, execution, sm, memory
     - Default to Conceptual level (Kernel→Grid→Blocks→Threads)
     - Zoom into Block → reveal Warp-level detail with thread indicators and warp boundaries
@@ -306,7 +306,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Zoom out collapses detail back with transition animation within 500ms
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.6_
 
-  - [ ] 11.3 Implement `AnimationEngine` for simulation-driven animations
+  - [~] 11.3 Implement `AnimationEngine` for simulation-driven animations
     - Data movement animations along physical memory hierarchy paths
     - State change animations (in-place color/pattern transitions)
     - Duration between 200ms and 2000ms at 1x speed, scaled by playback speed
@@ -316,7 +316,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - No decorative animations; every animation represents simulation state
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 10.6_
 
-  - [ ] 11.4 Implement Warp visualization (4×8 thread grid)
+  - [~] 11.4 Implement Warp visualization (4×8 thread grid)
     - Render warps as 4-row by 8-column grid of 32 thread indicators
     - Thread states: active, inactive, masked, diverged
     - Animate thread indicators during warp execution
@@ -324,21 +324,21 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - _Requirements: 8.1, 8.3, 8.4_
 
 
-  - [ ] 11.5 Implement Memory Coalescing Visualization
+  - [~] 11.5 Implement Memory Coalescing Visualization
     - Draw thread-to-memory-address mappings as animated connections (32 lanes → 128-byte segments)
     - Highlight single transaction (coalesced) with "efficient" color
     - Highlight multiple transactions (non-coalesced) with "inefficient" color + transaction count
     - Display efficiency metrics: transaction count, minimum transactions, efficiency percentage
     - _Requirements: 7.2, 7.3, 7.4, 7.5_
 
-  - [ ] 11.6 Implement Warp Divergence Visualization
+  - [~] 11.6 Implement Warp Divergence Visualization
     - Animate warp splitting into two groups with 32-bit active mask overlay
     - Animate threads merging at reconvergence point with all lanes active
     - Display total wasted instruction slots
     - Display "No divergence detected — all threads followed the same path" when applicable
     - _Requirements: 9.2, 9.3, 9.6_
 
-  - [ ] 11.7 Implement Cache Visualization (L1/L2)
+  - [~] 11.7 Implement Cache Visualization (L1/L2)
     - Render L1 and L2 caches as grids of up to 64 cache lines per level
     - Visual states: empty, valid, hit, miss, evicted
     - Animate cache hit highlight (500ms–2000ms depending on speed)
@@ -347,14 +347,14 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Display running stats: total hits, misses, hit rate percentage
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
 
-  - [ ] 11.8 Implement Shared Memory and Bank Conflict Visualization
+  - [~] 11.8 Implement Shared Memory and Bank Conflict Visualization
     - Render shared memory as grid of 32 banks with thread access lines (32 lanes → bank slots)
     - Highlight conflicting accesses with serialization cost (N-way conflict degree)
     - Highlight conflict-free with "optimal" indicator
     - Display "broadcast" indicator when all threads access same address
     - _Requirements: 11.2, 11.3, 11.4, 11.5_
 
-  - [ ] 11.9 Implement Occupancy Visualization
+  - [~] 11.9 Implement Occupancy Visualization
     - Display occupancy as bar chart/meter: active warps vs maximum warps
     - Numeric breakdown showing warp limit by each resource
     - Indicate limiting factor with distinct highlight
@@ -362,12 +362,12 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Display error when zero occupancy with constraint identification
     - _Requirements: 12.2, 12.3, 12.4, 12.6_
 
-- [ ] 12. Checkpoint - Ensure all tests pass
+- [~] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 
 - [ ] 13. Guided Experiments framework and MVP experiments
-  - [ ] 13.1 Implement `GuidedExperiment` framework in `src/lib/experiments/framework.ts`
+  - [~] 13.1 Implement `GuidedExperiment` framework in `src/lib/experiments/framework.ts`
     - Define `GuidedExperiment` interface: id, name, learningObjective, description, kernel, defaultParams, parameterRanges, annotations
     - Load predefined kernel and parameters within 2 seconds
     - Display instructional annotations
@@ -376,35 +376,35 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Provide "Reset to Defaults" control
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.6_
 
-  - [ ] 13.2 Implement Memory Coalescing experiment
+  - [~] 13.2 Implement Memory Coalescing experiment
     - Controls to switch between sequential, strided (stride 1–32), and random access patterns
     - Display transaction efficiency metrics for each pattern
     - _Requirements: 7.6, 14.5_
 
-  - [ ] 13.3 Implement Warp Divergence experiment
+  - [~] 13.3 Implement Warp Divergence experiment
     - Controls to modify branch conditions
     - Display divergence split count (number of times divergence occurs)
     - Observe resulting divergence patterns
     - _Requirements: 9.5, 14.5_
 
-  - [ ] 13.4 Implement Shared Memory Bank Conflicts experiment
+  - [~] 13.4 Implement Shared Memory Bank Conflicts experiment
     - Stride control (range 1–32 elements)
     - Modify access patterns and observe resulting bank conflict patterns
     - _Requirements: 11.6, 14.5_
 
-  - [ ] 13.5 Implement Occupancy experiment
+  - [~] 13.5 Implement Occupancy experiment
     - Sliders: 1 register step, 256 bytes for shared memory, 32 threads for block size
     - Display occupancy changes in real time
     - _Requirements: 12.5, 14.5_
 
 - [ ] 14. Architecture Explorer and comparison
-  - [ ] 14.1 Implement Architecture Explorer selection UI
+  - [~] 14.1 Implement Architecture Explorer selection UI
     - List pre-loaded architecture profiles for selection
     - On selection, constrain simulation parameters to match architecture limits
     - Reject parameters exceeding limits with constraint violation message
     - _Requirements: 13.2, 13.5_
 
-  - [ ] 14.2 Implement Architecture comparison view
+  - [~] 14.2 Implement Architecture comparison view
     - Display two profiles side by side in row-aligned format
     - Highlight numerical differences with distinct color
     - Show "Universal" and "Vendor-specific" tags for each field
@@ -412,7 +412,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
 
 
 - [ ] 15. Roofline Chart
-  - [ ] 15.1 Implement `RooflineChart` component
+  - [~] 15.1 Implement `RooflineChart` component
     - Plot achievable performance (FLOPS) vs arithmetic intensity (FLOPS/byte)
     - Derive axes from Architecture_Profile (peak compute, peak bandwidth)
     - Explicitly mark ridge point
@@ -422,18 +422,18 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Display error when Architecture_Profile lacks sufficient data
     - _Requirements: 23.1, 23.2, 23.3, 23.5_
 
-  - [ ] 15.2 Implement Arithmetic Intensity guided experiment
+  - [~] 15.2 Implement Arithmetic Intensity guided experiment
     - Allow user to adjust operation count and data transfer size independently
     - Observe resulting shift on roofline chart
     - _Requirements: 23.4_
 
 - [ ] 16. Learning Path
-  - [ ] 16.1 Define 20 lessons data in `src/lib/learning/lessons.ts`
+  - [~] 16.1 Define 20 lessons data in `src/lib/learning/lessons.ts`
     - Each lesson: title, conceptual explanation (markdown), 3–10 key terms from Glossary, linked simulation/experiment ID, pre-configured params, prerequisite ID
     - Sequential order with prerequisite chaining
     - _Requirements: 17.1_
 
-  - [ ] 16.2 Implement `LearningPathView` component
+  - [~] 16.2 Implement `LearningPathView` component
     - Display 20 lessons in sequential order
     - Responsive layout for viewports 320px–1440px, minimum text size 16px
     - "Complete Lesson" control marking lesson done and unlocking next within 1 second
@@ -441,7 +441,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Clicking simulation link loads referenced simulation with pre-configured params (verified by name matching)
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5_
 
-  - [ ] 16.3 Implement learning progress persistence with local storage
+  - [~] 16.3 Implement learning progress persistence with local storage
     - Persist `LearningProgress` (completed lessons, current lesson, last accessed)
     - Restore progress on subsequent visits
     - _Requirements: 17.6_
@@ -454,7 +454,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
 
 
 - [ ] 17. Event Explanation Mode ("What Actually Happened?")
-  - [ ] 17.1 Implement Event Explanation Mode
+  - [~] 17.1 Implement Event Explanation Mode
     - Display Event_Log as ordered list of plain-language explanations alongside visualization
     - Each explanation is a single sentence using only Glossary-defined terms
     - Selecting an event in the list jumps Timeline and highlights relevant components
@@ -462,7 +462,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - _Requirements: 15.1, 15.2, 15.3, 15.4_
 
 - [ ] 18. Performance Investigation Mode ("Why Is This Slow?")
-  - [ ] 18.1 Implement Performance Investigation Mode
+  - [~] 18.1 Implement Performance Investigation Mode
     - Analyze Event_Log within 3 seconds on activation
     - Display expandable diagnostic cards ranked by severity (max 10)
     - Each card: issue description, affected components, quantified impact, suggested optimization
@@ -470,28 +470,28 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Display "No significant bottlenecks detected" when none exceed threshold
     - _Requirements: 16.1, 16.2, 16.3, 16.4_
 
-- [ ] 19. Checkpoint - Ensure all tests pass
+- [~] 19. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 20. Accessibility
-  - [ ] 20.1 Implement keyboard navigation and focus management
+  - [~] 20.1 Implement keyboard navigation and focus management
     - Full keyboard navigation with logical tab order (left-to-right, top-to-bottom)
     - Panel switching, playback controls, timeline navigation, component selection all keyboard-accessible
     - No keyboard traps
     - Visible focus indicator with at least 3:1 contrast ratio
     - _Requirements: 18.1, 18.5_
 
-  - [ ] 20.2 Implement ARIA labels and live regions
+  - [~] 20.2 Implement ARIA labels and live regions
     - ARIA labels for all interactive components describing purpose and current state
     - ARIA live regions announcing dynamic content changes within 1 second
     - _Requirements: 18.2_
 
-  - [ ] 20.3 Implement reduced motion support
+  - [~] 20.3 Implement reduced motion support
     - Detect `prefers-reduced-motion` OS preference
     - Replace all animations with instantaneous state transitions when enabled
     - _Requirements: 18.3_
 
-  - [ ] 20.4 Implement color-independent state encoding
+  - [~] 20.4 Implement color-independent state encoding
     - Encode all state information using shape or pattern in addition to color
     - Minimum contrast ratio 4.5:1 for text, 3:1 for interactive component boundaries
     - _Requirements: 18.4, 18.5_
@@ -520,7 +520,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Reduced motion preference test verifying animations disabled
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5_
 
-- [ ] 22. Final checkpoint - Ensure all tests pass
+- [~] 22. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
