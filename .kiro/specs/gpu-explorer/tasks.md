@@ -23,20 +23,20 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - _Requirements: 21.5_
 
 
-- [ ] 2. Core data models, Zod schemas, and architecture profiles
-  - [~] 2.1 Define core TypeScript interfaces and types in `src/lib/sim/types.ts`
+- [x] 2. Core data models, Zod schemas, and architecture profiles
+  - [x] 2.1 Define core TypeScript interfaces and types in `src/lib/sim/types.ts`
     - Implement `KernelDefinition`, `Instruction`, `OpCode`, `LaunchParams`, `SimConfig`
     - Implement `ArchitectureProfile` with all fields (smCount, warpSize, maxThreadsPerBlock, registerFileSize, sharedMemorySize, l1CacheSize, l2CacheSize, memoryBandwidth, computeCapability, peakFlops, tags)
     - Implement `SimState`, `GridState`, `BlockState`, `WarpState`, `ThreadState`
     - Implement `MemoryHierarchyState`, `CacheState`, `CacheLine`, `SharedMemoryState`, `SharedMemoryBank`
     - _Requirements: 3.4, 13.1_
 
-  - [~] 2.2 Define simulation event types in `src/lib/sim/events.ts`
+  - [x] 2.2 Define simulation event types in `src/lib/sim/events.ts`
     - Implement `SimEvent`, `SimEventType`, and all `EventDetails` variants
     - Implement `EventLog` interface with events array, totalCycles, config, and checksum
     - _Requirements: 3.3_
 
-  - [~] 2.3 Implement Zod validation schemas in `src/lib/sim/schemas.ts`
+  - [x] 2.3 Implement Zod validation schemas in `src/lib/sim/schemas.ts`
     - Create `LaunchParamsSchema` with gridSize [1, 65535], blockSize [32, 1024] multiple of 32
     - Create `ArchitectureProfileSchema` with all required fields and units
     - Create `SimConfigSchema` composing kernel, launch params, and architecture profile
@@ -44,13 +44,13 @@ This plan implements the GPU Explorer educational web application using Next.js,
     - Implement `validateSimConfig()` returning structured `ValidationError` with field path
     - _Requirements: 2.2, 2.4, 2.5, 20.4, 21.4_
 
-  - [~] 2.4 Create pre-loaded architecture profiles in `src/lib/sim/profiles.ts`
+  - [x] 2.4 Create pre-loaded architecture profiles in `src/lib/sim/profiles.ts`
     - Define at least 3 architecture profiles with all required fields
     - Tag each field as "universal" or "vendor-specific"
     - Validate profiles against `ArchitectureProfileSchema` at module load
     - _Requirements: 13.1, 13.4, 13.5_
 
-  - [~] 2.5 Implement Vector Addition kernel definition in `src/lib/sim/kernels.ts`
+  - [x] 2.5 Implement Vector Addition kernel definition in `src/lib/sim/kernels.ts`
     - Define the MVP kernel: `C[i] = A[i] + B[i]` with instruction sequence (LOAD, LOAD, ADD, STORE)
     - Include branch variants for divergence experiments
     - _Requirements: 2.1_
@@ -73,7 +73,7 @@ This plan implements the GPU Explorer educational web application using Next.js,
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Simulation engine (Web Worker)
-  - [~] 4.1 Implement simulation engine core in `src/lib/sim/engine.ts`
+  - [-] 4.1 Implement simulation engine core in `src/lib/sim/engine.ts`
     - Implement `SimulationEngine.init(config)` → `SimState` (pure, deterministic)
     - Implement `SimulationEngine.step(state)` → `{ nextState, events }` (pure function)
     - Implement `SimulationEngine.runToCompletion(config)` → `EventLog`

@@ -8,7 +8,7 @@
  * Supports postMessage/onmessage patterns and allows tests
  * to simulate worker responses.
  */
-class MockWorker implements Partial<Worker> {
+class MockWorker {
   url: string | URL;
   options?: WorkerOptions;
   onmessage: ((ev: MessageEvent) => void) | null = null;
@@ -23,7 +23,7 @@ class MockWorker implements Partial<Worker> {
     this.options = options;
   }
 
-  postMessage(message: unknown, transfer?: Transferable[]): void {
+  postMessage(message: unknown, transferOrOptions?: Transferable[] | StructuredSerializeOptions): void {
     // Store the last posted message so tests can inspect it
     (this as unknown as { _lastMessage: unknown })._lastMessage = message;
   }
