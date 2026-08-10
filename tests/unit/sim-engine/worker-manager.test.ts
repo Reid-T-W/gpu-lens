@@ -228,7 +228,7 @@ describe("SimWorkerManager", () => {
 
     it("resolves with event batch on EVENT_BATCH response", async () => {
       const events = [
-        { id: 0, type: "instruction_issue", cycle: 0, componentId: "sm-0", details: {} },
+        { id: 0, type: "instruction_issue" as const, cycle: 0, componentId: "sm-0", details: { warpId: 0, instruction: { index: 0, opcode: "ADD" as const, operands: [], isBranch: false }, activeMask: 0xFFFFFFFF } },
       ];
       const promise = manager.stepTo(5);
       mockSetup.worker!.simulateMessage({
