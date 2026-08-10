@@ -1,0 +1,452 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Initialize Next.js project with strict TypeScript, Tailwind CSS, and shadcn/ui": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355191232
+      },
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355220494
+      },
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786357006982
+      }
+    ],
+    "1.2 Configure Vitest with Web Worker support and fast-check integration": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355193581
+      },
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786357013421
+      },
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786357285059
+      }
+    ],
+    "2.1 Define core TypeScript interfaces and types in `src/lib/sim/types.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355193896
+      }
+    ],
+    "2.2 Define simulation event types in `src/lib/sim/events.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355194260
+      }
+    ],
+    "2.3 Implement Zod validation schemas in `src/lib/sim/schemas.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355194617
+      }
+    ],
+    "2.4 Create pre-loaded architecture profiles in `src/lib/sim/profiles.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355194848
+      }
+    ],
+    "2.5 Implement Vector Addition kernel definition in `src/lib/sim/kernels.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355195457
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355195748
+      }
+    ],
+    "4.1 Implement simulation engine core in `src/lib/sim/engine.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355195995
+      }
+    ],
+    "4.2 Implement Web Worker wrapper in `src/lib/sim/sim-worker.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355196345
+      }
+    ],
+    "4.3 Implement Web Worker manager in `src/lib/sim/worker-manager.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355196543
+      }
+    ],
+    "5.1 Implement Coalescing Analyzer in `src/lib/analyzers/coalescing-analyzer.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355196713
+      }
+    ],
+    "5.2 Implement Divergence Detector in `src/lib/analyzers/divergence-detector.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355197015
+      }
+    ],
+    "5.3 Implement Bank Conflict Analyzer in `src/lib/analyzers/bank-conflict-analyzer.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355197215
+      }
+    ],
+    "5.4 Implement Occupancy Calculator in `src/lib/analyzers/occupancy-calculator.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355197404
+      }
+    ],
+    "5.5 Implement Performance Analyzer in `src/lib/analyzers/performance-analyzer.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355197605
+      }
+    ],
+    "5.6 Implement Roofline Calculator in `src/lib/analyzers/roofline-calculator.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355197886
+      }
+    ],
+    "6. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355198133
+      }
+    ],
+    "7.1 Implement Simulation slice in `src/store/simulation-slice.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355198456
+      }
+    ],
+    "7.2 Implement UI slice in `src/store/ui-slice.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355198682
+      }
+    ],
+    "7.3 Implement Playback slice in `src/store/playback-slice.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355198912
+      }
+    ],
+    "7.4 Create combined store in `src/store/index.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355199182
+      }
+    ],
+    "7.5 Implement state serialization and deserialization in `src/store/serialization.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355199449
+      }
+    ],
+    "8.1 Implement `WorkspaceLayout` component with 4 resizable panels": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355199641
+      }
+    ],
+    "8.2 Implement responsive behavior for viewports below 1024px": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355199838
+      }
+    ],
+    "8.3 Implement `ExplorerPanel` with GPU hierarchy tree navigation": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355200029
+      }
+    ],
+    "8.4 Implement `InspectorPanel` for selected element details": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355200248
+      }
+    ],
+    "9. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355200486
+      }
+    ],
+    "10.1 Implement `PlaybackControls` component": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355200670
+      }
+    ],
+    "10.2 Implement `TimelinePanel` with event track": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355200829
+      }
+    ],
+    "11.1 Implement `GPUComponentRenderer` with SVG/Canvas rendering": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355200981
+      }
+    ],
+    "11.2 Implement `SemanticZoomController` with progressive disclosure": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355201150
+      }
+    ],
+    "11.3 Implement `AnimationEngine` for simulation-driven animations": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355201324
+      }
+    ],
+    "11.4 Implement Warp visualization (4×8 thread grid)": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355201555
+      }
+    ],
+    "11.5 Implement Memory Coalescing Visualization": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355201756
+      }
+    ],
+    "11.6 Implement Warp Divergence Visualization": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355202011
+      }
+    ],
+    "11.7 Implement Cache Visualization (L1/L2)": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355202249
+      }
+    ],
+    "11.8 Implement Shared Memory and Bank Conflict Visualization": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355202423
+      }
+    ],
+    "11.9 Implement Occupancy Visualization": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355202761
+      }
+    ],
+    "12. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355202945
+      }
+    ],
+    "13.1 Implement `GuidedExperiment` framework in `src/lib/experiments/framework.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355203117
+      }
+    ],
+    "13.2 Implement Memory Coalescing experiment": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355203364
+      }
+    ],
+    "13.3 Implement Warp Divergence experiment": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355204358
+      }
+    ],
+    "13.4 Implement Shared Memory Bank Conflicts experiment": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355204532
+      }
+    ],
+    "13.5 Implement Occupancy experiment": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355204713
+      }
+    ],
+    "14.1 Implement Architecture Explorer selection UI": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355204883
+      }
+    ],
+    "14.2 Implement Architecture comparison view": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355205084
+      }
+    ],
+    "15.1 Implement `RooflineChart` component": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355205233
+      }
+    ],
+    "15.2 Implement Arithmetic Intensity guided experiment": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355205398
+      }
+    ],
+    "16.1 Define 20 lessons data in `src/lib/learning/lessons.ts`": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355205593
+      }
+    ],
+    "16.2 Implement `LearningPathView` component": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355205727
+      }
+    ],
+    "16.3 Implement learning progress persistence with local storage": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355205895
+      }
+    ],
+    "17.1 Implement Event Explanation Mode": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355206040
+      }
+    ],
+    "18.1 Implement Performance Investigation Mode": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355206180
+      }
+    ],
+    "19. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355206330
+      }
+    ],
+    "20.1 Implement keyboard navigation and focus management": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355206482
+      }
+    ],
+    "20.2 Implement ARIA labels and live regions": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355206657
+      }
+    ],
+    "20.3 Implement reduced motion support": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355206893
+      }
+    ],
+    "20.4 Implement color-independent state encoding": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355207046
+      }
+    ],
+    "22. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786355207249
+      }
+    ],
+    "1. Project scaffolding and configuration": [
+      {
+        "executionId": "7c554924-6142-4f5b-b295-adc65c68ddbc",
+        "chatSessionId": "sess_a1b40ae3-9e6c-406e-b2c9-98831f297a39",
+        "timestamp": 1786357285333
+      }
+    ]
+  }
+}
