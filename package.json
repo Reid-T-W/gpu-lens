@@ -41,6 +41,9 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@fast-check/vitest": "^0.2.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.3",
     "@types/node": "^22.15.21",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",

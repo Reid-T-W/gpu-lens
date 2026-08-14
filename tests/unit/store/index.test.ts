@@ -15,9 +15,6 @@ import { useAppStore, getStateSnapshot } from "@/store/index";
 describe("Combined AppStore", () => {
   beforeEach(() => {
     // Reset store to initial state between tests.
-    // Note: SimulationSlice and PlaybackSlice both have a `status` field.
-    // We reset simulation first, then playback, so playback's "stopped"
-    // is the final value for the shared `status` key.
     const { reset, resetSimulation, selectEntity, setZoomLevel, setMode, setActiveExperiment, setZoomTarget } =
       useAppStore.getState();
     resetSimulation();
@@ -89,6 +86,7 @@ describe("Combined AppStore", () => {
       expect(state.eventLog).toBeNull();
       expect(state.stateSnapshots).toBeInstanceOf(Map);
       expect(state.stateSnapshots.size).toBe(0);
+      expect(state.simulationStatus).toBe("idle");
       expect(state.error).toBeNull();
     });
   });
@@ -162,9 +160,7 @@ describe("Combined AppStore", () => {
       // Simulation changed
       expect(state.config).not.toBeNull();
       expect(state.config!.kernel.id).toBe("vec-add");
-      // Playback position unchanged (note: `status` field is shared between
-      // SimulationSlice and PlaybackSlice by name, so initSimulation sets
-      // it to "idle" — this is an expected consequence of flat slice merging)
+      // Playback unchanged
       expect(state.currentIndex).toBe(0);
       expect(state.speed).toBe(1);
       expect(state.isAtStart).toBe(true);
@@ -206,6 +202,7 @@ describe("Combined AppStore", () => {
       expect(snapshot).toHaveProperty("config");
       expect(snapshot).toHaveProperty("eventLog");
       expect(snapshot).toHaveProperty("stateSnapshots");
+      expect(snapshot).toHaveProperty("simulationStatus");
       expect(snapshot).toHaveProperty("error");
     });
 

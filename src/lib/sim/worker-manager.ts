@@ -14,6 +14,7 @@ import type {
   SimReadyPayload,
   Bottleneck,
 } from "./worker-types";
+import { simulationEngine } from "./engine";
 
 // --- Worker Factory Type ---
 
@@ -29,6 +30,8 @@ export type WorkerFactory = () => Worker;
  */
 export class SimWorkerManager {
   private worker: Worker | null = null;
+  private useFallback = false;
+  private fallbackConfig: SimConfig | null = null;
   private restartAttempts = 0;
   private readonly maxRestarts: number;
   private readonly workerFactory: WorkerFactory;
@@ -59,6 +62,22 @@ export class SimWorkerManager {
    * Resolves with SimReadyPayload on success.
    */
   initSimulation(config: SimConfig): Promise<SimReadyPayload> {
+    if (this.useFallback) {
+      // Run directly on main thread when Worker is unavailable
+      const validation = simulationEngine.validateConfig(config);
+      if (!validation.valid) {
+        return Promise.reject(
+          new Error(`Invalid config: ${validation.errors.map((e) => e.message).join("; ")}`)
+        );
+      }
+      simulationEngine.init(config);
+      this.fallbackConfig = config;
+      const totalThreads = config.launchParams.gridSize * config.launchParams.blockSize;
+      const warps = Math.ceil(totalThreads / 32);
+      const estimatedEvents = warps * config.kernel.instructions.length * 3;
+      return Promise.resolve({ totalEvents: estimatedEvents });
+    }
+
     return this.sendMessage(
       { type: "INIT_SIMULATION", payload: config },
       this.computeTimeout(config)
@@ -70,6 +89,19 @@ export class SimWorkerManager {
    * Resolves with the complete EventLog.
    */
   runSimulation(config?: SimConfig): Promise<EventLog> {
+    if (this.useFallback) {
+      const runConfig = config ?? this.fallbackConfig;
+      if (!runConfig) {
+        return Promise.reject(new Error("No simulation config available. Call initSimulation first."));
+      }
+      try {
+        const eventLog = simulationEngine.runToCompletion(runConfig);
+        return Promise.resolve(eventLog);
+      } catch (err) {
+        return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+      }
+    }
+
     // Use a longer timeout for full simulation runs
     const timeout = config
       ? this.computeTimeout(config) * 2
@@ -120,7 +152,7 @@ export class SimWorkerManager {
    * Returns whether the worker is currently alive and available.
    */
   get isReady(): boolean {
-    return this.worker !== null && !this.destroyed;
+    return (this.worker !== null || this.useFallback) && !this.destroyed;
   }
 
   /**
@@ -141,6 +173,7 @@ export class SimWorkerManager {
       this.worker.onerror = this.handleError.bind(this);
     } catch {
       this.worker = null;
+      this.useFallback = true;
     }
   }
 

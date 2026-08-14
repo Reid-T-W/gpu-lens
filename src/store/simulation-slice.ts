@@ -21,7 +21,7 @@ export interface SimulationSlice {
   config: SimConfig | null;
   eventLog: EventLog | null;
   stateSnapshots: Map<number, SimState>;
-  status: "idle" | "initializing" | "running" | "completed" | "error";
+  simulationStatus: "idle" | "initializing" | "running" | "completed" | "error";
   error: string | null;
 
   // Actions
@@ -36,7 +36,7 @@ const initialState = {
   config: null,
   eventLog: null,
   stateSnapshots: new Map<number, SimState>(),
-  status: "idle" as const,
+  simulationStatus: "idle" as const,
   error: null,
 };
 
@@ -56,7 +56,7 @@ export const createSimulationSlice =
         config,
         eventLog: null,
         stateSnapshots: new Map<number, SimState>(),
-        status: "idle",
+        simulationStatus: "idle",
         error: null,
       });
     },
@@ -64,22 +64,28 @@ export const createSimulationSlice =
     runSimulation: async () => {
       const { config } = get();
       if (!config) {
-        set({ error: "No simulation config set", status: "error" });
+        set({ error: "No simulation config set", simulationStatus: "error" });
         return;
       }
 
-      set({ status: "running", error: null });
+      set({ simulationStatus: "running", error: null });
 
       const manager = workerManager ?? getSimWorkerManager();
 
       try {
         await manager.initSimulation(config);
         const eventLog = await manager.runSimulation(config);
-        set({ eventLog, status: "completed" });
+        set({ eventLog, simulationStatus: "completed" });
+
+        // Notify playback slice about new events
+        const store = get() as unknown as { loadEvents?: (n: number) => void };
+        if (store.loadEvents) {
+          store.loadEvents(eventLog.events.length);
+        }
       } catch (err: unknown) {
         const message =
           err instanceof Error ? err.message : "Unknown simulation error";
-        set({ error: message, status: "error" });
+        set({ error: message, simulationStatus: "error" });
       }
     },
 
@@ -88,5 +94,11 @@ export const createSimulationSlice =
         ...initialState,
         stateSnapshots: new Map<number, SimState>(),
       });
+
+      // Reset playback slice too
+      const store = get() as unknown as { reset?: () => void };
+      if (store.reset) {
+        store.reset();
+      }
     },
   });

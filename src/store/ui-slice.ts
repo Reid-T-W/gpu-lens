@@ -28,6 +28,7 @@ export interface UISlice {
   zoomTarget: string | null;
   activeMode: AppMode;
   activeExperiment: string | null;
+  highlightedEventIds: number[];
 
   // Actions
   selectEntity: (entityId: string | null) => void;
@@ -37,6 +38,7 @@ export interface UISlice {
   setMode: (mode: AppMode) => void;
   setActiveExperiment: (experimentId: string | null) => void;
   setZoomTarget: (targetId: string | null) => void;
+  setHighlightedEventIds: (ids: number[]) => void;
 }
 
 // --- Panel constraints ---
@@ -65,6 +67,7 @@ export const createUISlice: StateCreator<UISlice, [], [], UISlice> = (set) => ({
   zoomTarget: null,
   activeMode: "simulation",
   activeExperiment: null,
+  highlightedEventIds: [],
 
   // Actions
   selectEntity: (entityId) =>
@@ -107,4 +110,7 @@ export const createUISlice: StateCreator<UISlice, [], [], UISlice> = (set) => ({
 
   setZoomTarget: (targetId) =>
     set({ zoomTarget: targetId }),
+
+  setHighlightedEventIds: (ids) =>
+    set({ highlightedEventIds: ids }),
 });

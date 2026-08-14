@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { createStore } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
 import { createUISlice, type UISlice } from "@/store/ui-slice";
 
 describe("UI Slice", () => {
-  let store: ReturnType<typeof createStore<UISlice>>;
+  let store: StoreApi<UISlice>;
 
   beforeEach(() => {
     store = createStore<UISlice>(createUISlice);

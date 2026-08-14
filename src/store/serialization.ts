@@ -372,7 +372,7 @@ export function toSerializableState(rawState: {
     config: SimConfig | null;
     eventLog: EventLog | null;
     stateSnapshots: Map<number, import("@/lib/sim/types").SimState>;
-    status: "idle" | "initializing" | "running" | "completed" | "error";
+    simulationStatus: "idle" | "initializing" | "running" | "completed" | "error";
     error: string | null;
   };
   playback: {
@@ -406,7 +406,7 @@ export function toSerializableState(rawState: {
       config: rawState.simulation.config,
       eventLog: rawState.simulation.eventLog,
       stateSnapshots: snapshots,
-      status: rawState.simulation.status,
+      status: rawState.simulation.simulationStatus,
       error: rawState.simulation.error,
     },
     playback: {
@@ -540,7 +540,7 @@ export function fromSerializableState(serializable: SerializableState): {
     config: SimConfig | null;
     eventLog: EventLog | null;
     stateSnapshots: Map<number, import("@/lib/sim/types").SimState>;
-    status: "idle" | "initializing" | "running" | "completed" | "error";
+    simulationStatus: "idle" | "initializing" | "running" | "completed" | "error";
     error: string | null;
   };
   playback: {
@@ -573,7 +573,7 @@ export function fromSerializableState(serializable: SerializableState): {
       config: serializable.simulation.config,
       eventLog: serializable.simulation.eventLog,
       stateSnapshots,
-      status: serializable.simulation.status,
+      simulationStatus: serializable.simulation.status,
       error: serializable.simulation.error,
     },
     playback: serializable.playback,

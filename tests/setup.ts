@@ -1,7 +1,9 @@
 /**
  * Vitest global setup file.
- * Provides Web Worker mocking for the jsdom test environment.
+ * Provides Web Worker mocking and DOM matchers for the jsdom test environment.
  */
+
+import "@testing-library/jest-dom/vitest";
 
 /**
  * Mock Worker class that simulates the Web Worker API.
@@ -90,4 +92,23 @@ Object.defineProperty(globalThis, "Worker", {
   value: MockWorker,
   writable: true,
   configurable: true,
+});
+
+/**
+ * Mock window.matchMedia for tests.
+ * Required by hooks that use matchMedia (e.g., useMediaQuery).
+ * Default behavior: returns false for all queries (no match).
+ */
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }),
 });

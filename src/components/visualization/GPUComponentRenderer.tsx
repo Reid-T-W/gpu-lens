@@ -1,0 +1,1040 @@
+"use client";
+
+import { useAppStore } from "@/store";
+import type { SimEvent, SimEventType } from "@/lib/sim/events";
+import { explainEvent } from "@/lib/explanations/event-explainer";
+
+/**
+ * GPUComponentRenderer — Full chip architecture diagram.
+ *
+ * Renders a unified SVG showing all GPU components simultaneously:
+ * - 4 SMs (with scheduler, warp grid, registers, shared memory, L1)
+ * - Interconnect bus
+ * - L2 Cache
+ * - Memory Controller
+ * - VRAM
+ *
+ * Reacts to the current playback event to highlight affected components
+ * and shows an event info bar at the bottom.
+ *
+ * Requirements: 21.3, 1.4
+ */
+
+// --- Color Palette ---
+
+const COLORS = {
+  // Structure
+  background: "#fafafa",
+  gridBorder: "#71717a", // zinc-500
+  blockFill: "#f4f4f5", // zinc-100
+  blockStroke: "#a1a1aa", // zinc-400
+  // States
+  active: "#3b82f6", // blue-500
+  inactive: "#d4d4d8", // zinc-300
+  stalled: "#f59e0b", // amber-500
+  completed: "#22c55e", // green-500
+  diverged: "#ef4444", // red-500
+  // Selection
+  selectedStroke: "#2563eb", // blue-600
+  selectedGlow: "#93c5fd", // blue-300
+  // SM components
+  schedulerFill: "#ede9fe", // violet-100
+  registerFill: "#fef3c7", // amber-100
+  sharedMemFill: "#d1fae5", // emerald-100
+  l1CacheFill: "#dbeafe", // blue-100
+  execUnitFill: "#fce7f3", // pink-100
+  // Memory hierarchy
+  registerLayerFill: "#fef3c7", // amber-100
+  l1LayerFill: "#dbeafe", // blue-100
+  l2LayerFill: "#e0e7ff", // indigo-100
+  controllerFill: "#f3e8ff", // purple-100
+  vramFill: "#f1f5f9", // slate-100
+  arrowStroke: "#6366f1", // indigo-500
+  // Text
+  labelText: "#3f3f46", // zinc-700
+  dimText: "#71717a", // zinc-500
+  // Event highlights
+  highlightInstruction: "#3b82f6", // blue-500
+  highlightMemory: "#8b5cf6", // purple-500
+  highlightCacheHit: "#22c55e", // green-500
+  highlightCacheMiss: "#ef4444", // red-500
+  highlightStall: "#f59e0b", // amber-500
+  highlightDataMovement: "#06b6d4", // cyan-500
+  // New chip-level colors
+  chipBorder: "#334155", // slate-700
+  smBackground: "#f0f9ff", // sky-50
+  interconnectFill: "#818cf8", // indigo-400
+  cacheEmpty: "#e4e4e7", // zinc-200
+  cacheValid: "#3b82f6", // blue-500
+  cacheHit: "#22c55e", // green-500
+  cacheMiss: "#ef4444", // red-500
+  cacheEvicted: "#f59e0b", // amber-500
+} as const;
+
+// --- Event component parsing ---
+
+interface ParsedEventComponent {
+  blockId?: number;
+  warpId?: number;
+  smId?: number;
+  cacheLevel?: string;
+  lineIndex?: number;
+  memoryLevel?: string;
+}
+
+function parseEventComponent(componentId: string): ParsedEventComponent {
+  const blockMatch = /block(\d+)/.exec(componentId);
+  const warpMatch = /warp(\d+)/.exec(componentId);
+  const l1Match = /l1-line(\d+)/.exec(componentId);
+  const l2Match = /l2-line(\d+)/.exec(componentId);
+  const smMatch = /sm(\d+)/.exec(componentId);
+
+  let memoryLevel: string | undefined;
+  if (componentId.includes("vram")) memoryLevel = "vram";
+  else if (componentId.includes("l2")) memoryLevel = "l2";
+  else if (componentId.includes("l1")) memoryLevel = "l1";
+  else if (componentId.includes("register")) memoryLevel = "register";
+
+  let cacheLevel: string | undefined;
+  if (l1Match) cacheLevel = "l1";
+  else if (l2Match) cacheLevel = "l2";
+
+  let lineIndex: number | undefined;
+  if (l1Match) lineIndex = Number.parseInt(l1Match[1], 10);
+  else if (l2Match) lineIndex = Number.parseInt(l2Match[1], 10);
+
+  return {
+    blockId: blockMatch ? Number.parseInt(blockMatch[1], 10) : undefined,
+    warpId: warpMatch ? Number.parseInt(warpMatch[1], 10) : undefined,
+    smId: smMatch ? Number.parseInt(smMatch[1], 10) : undefined,
+    cacheLevel,
+    lineIndex,
+    memoryLevel,
+  };
+}
+
+// --- Highlight color from event type ---
+
+function getHighlightColor(eventType: SimEventType): string {
+  switch (eventType) {
+    case "instruction_issue":
+      return COLORS.highlightInstruction;
+    case "memory_request":
+      return COLORS.highlightMemory;
+    case "cache_hit":
+      return COLORS.highlightCacheHit;
+    case "cache_miss":
+      return COLORS.highlightCacheMiss;
+    case "cache_eviction":
+      return COLORS.highlightCacheMiss;
+    case "warp_stall":
+      return COLORS.highlightStall;
+    case "warp_resume":
+      return COLORS.highlightInstruction;
+    case "warp_diverge":
+      return COLORS.highlightCacheMiss;
+    case "warp_converge":
+      return COLORS.highlightCacheHit;
+    case "data_movement":
+      return COLORS.highlightDataMovement;
+    case "bank_conflict":
+      return COLORS.highlightStall;
+    case "sync_barrier":
+      return COLORS.highlightMemory;
+    default:
+      return COLORS.highlightInstruction;
+  }
+}
+
+// --- Determine which SM is affected by current event ---
+
+function getAffectedSM(
+  currentEvent: SimEvent | null,
+  smCount: number
+): number | null {
+  if (!currentEvent) return null;
+  const parsed = parseEventComponent(currentEvent.componentId);
+  if (parsed.smId !== undefined) return parsed.smId;
+  if (parsed.blockId !== undefined) return parsed.blockId % smCount;
+  return null;
+}
+
+// --- SM Sub-component ---
+
+interface SMProps {
+  readonly smIndex: number;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly isActive: boolean;
+  readonly isHighlighted: boolean;
+  readonly highlightColor: string | null;
+  readonly activeWarpId: number | null;
+  readonly currentEvent: SimEvent | null;
+}
+
+function SMComponent({
+  smIndex,
+  x,
+  y,
+  width,
+  height,
+  isActive,
+  isHighlighted,
+  highlightColor,
+  activeWarpId,
+  currentEvent,
+}: SMProps) {
+  const padding = 8;
+  const innerWidth = width - padding * 2;
+  const headerHeight = 20;
+  const schedulerHeight = 18;
+  const warpGridHeight = 80;
+  const registerHeight = 16;
+  const sharedMemHeight = 24;
+  const l1Height = 24;
+  const gap = 6;
+
+  // Thread dot colors based on event
+  let threadColor: string = COLORS.active;
+  if (currentEvent && isHighlighted) {
+    switch (currentEvent.type) {
+      case "warp_stall":
+        threadColor = COLORS.stalled;
+        break;
+      case "warp_diverge":
+        threadColor = COLORS.diverged;
+        break;
+      case "warp_converge":
+        threadColor = COLORS.completed;
+        break;
+      case "instruction_issue":
+        threadColor = "#60a5fa"; // brighter blue
+        break;
+      default:
+        threadColor = COLORS.active;
+    }
+  }
+
+  // Which SM component to highlight internally
+  let highlightInternal: string | null = null;
+  if (currentEvent && isHighlighted) {
+    switch (currentEvent.type) {
+      case "cache_hit":
+      case "cache_miss":
+      case "cache_eviction":
+        highlightInternal = "l1";
+        break;
+      case "bank_conflict":
+        highlightInternal = "shared";
+        break;
+      case "instruction_issue":
+      case "warp_stall":
+      case "warp_resume":
+      case "warp_diverge":
+      case "warp_converge":
+        highlightInternal = "scheduler";
+        break;
+      default:
+        break;
+    }
+  }
+
+  return (
+    <g data-testid={`sm-${smIndex}`}>
+      {/* Highlight glow */}
+      {isHighlighted && highlightColor && (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={width + 6}
+          height={height + 6}
+          rx={8}
+          fill="none"
+          stroke={highlightColor}
+          strokeWidth={2.5}
+          opacity={0.8}
+          data-testid={`event-highlight-sm-${smIndex}`}
+        >
+          <animate
+            attributeName="opacity"
+            values="0.8;0.4;0.8"
+            dur="1.5s"
+            repeatCount="indefinite"
+          />
+        </rect>
+      )}
+
+      {/* SM background */}
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={6}
+        fill={COLORS.smBackground}
+        stroke={isHighlighted ? highlightColor! : COLORS.blockStroke}
+        strokeWidth={isHighlighted ? 1.5 : 1}
+      />
+
+      {/* SM Header */}
+      <text
+        x={x + width / 2}
+        y={y + headerHeight - 6}
+        textAnchor="middle"
+        fill={COLORS.labelText}
+        fontSize={10}
+        fontWeight={600}
+      >
+        SM {smIndex}
+      </text>
+
+      {/* Scheduler bar */}
+      <rect
+        x={x + padding}
+        y={y + headerHeight}
+        width={innerWidth}
+        height={schedulerHeight}
+        rx={3}
+        fill={
+          highlightInternal === "scheduler"
+            ? `${highlightColor}30`
+            : COLORS.schedulerFill
+        }
+        stroke={
+          highlightInternal === "scheduler" ? highlightColor! : COLORS.blockStroke
+        }
+        strokeWidth={highlightInternal === "scheduler" ? 1.5 : 0.5}
+      />
+      <text
+        x={x + width / 2}
+        y={y + headerHeight + schedulerHeight / 2 + 3}
+        textAnchor="middle"
+        fill={COLORS.dimText}
+        fontSize={7}
+      >
+        Scheduler
+      </text>
+
+      {/* Warp grid or idle text */}
+      {isActive && activeWarpId !== null ? (
+        <g>
+          {/* Warp label */}
+          <text
+            x={x + padding + 2}
+            y={y + headerHeight + schedulerHeight + gap + 8}
+            fill={COLORS.dimText}
+            fontSize={7}
+          >
+            W{activeWarpId}
+          </text>
+          {/* 4x8 thread dots */}
+          {Array.from({ length: 32 }, (_, tIdx) => {
+            const col = tIdx % 8;
+            const row = Math.floor(tIdx / 8);
+            const dotSize = Math.min(
+              (innerWidth - 20) / 8 - 1,
+              (warpGridHeight - 16) / 4 - 1
+            );
+            const dotGap = 1.5;
+            const gridOffsetX =
+              x + padding + 14;
+            const gridOffsetY =
+              y + headerHeight + schedulerHeight + gap + 14;
+            const tx = gridOffsetX + col * (dotSize + dotGap);
+            const ty = gridOffsetY + row * (dotSize + dotGap);
+
+            return (
+              <circle
+                key={tIdx}
+                cx={tx + dotSize / 2}
+                cy={ty + dotSize / 2}
+                r={dotSize / 2}
+                fill={threadColor}
+                opacity={0.9}
+              />
+            );
+          })}
+        </g>
+      ) : (
+        <text
+          x={x + width / 2}
+          y={
+            y +
+            headerHeight +
+            schedulerHeight +
+            gap +
+            warpGridHeight / 2
+          }
+          textAnchor="middle"
+          fill={COLORS.inactive}
+          fontSize={9}
+          fontStyle="italic"
+        >
+          idle
+        </text>
+      )}
+
+      {/* Registers bar */}
+      {(() => {
+        const regY =
+          y + headerHeight + schedulerHeight + gap + warpGridHeight + gap;
+        return (
+          <>
+            <rect
+              x={x + padding}
+              y={regY}
+              width={innerWidth}
+              height={registerHeight}
+              rx={2}
+              fill={COLORS.registerFill}
+              stroke={COLORS.blockStroke}
+              strokeWidth={0.5}
+            />
+            <text
+              x={x + width / 2}
+              y={regY + registerHeight / 2 + 3}
+              textAnchor="middle"
+              fill={COLORS.dimText}
+              fontSize={7}
+            >
+              Registers
+            </text>
+          </>
+        );
+      })()}
+
+      {/* Shared Memory bar with bank indicators */}
+      {(() => {
+        const sharedY =
+          y +
+          headerHeight +
+          schedulerHeight +
+          gap +
+          warpGridHeight +
+          gap +
+          registerHeight +
+          gap;
+        const bankCount = 8;
+        const bankWidth = (innerWidth - 4) / bankCount;
+        return (
+          <>
+            <rect
+              x={x + padding}
+              y={sharedY}
+              width={innerWidth}
+              height={sharedMemHeight}
+              rx={2}
+              fill={
+                highlightInternal === "shared"
+                  ? `${highlightColor}20`
+                  : COLORS.sharedMemFill
+              }
+              stroke={
+                highlightInternal === "shared"
+                  ? highlightColor!
+                  : COLORS.blockStroke
+              }
+              strokeWidth={highlightInternal === "shared" ? 1.5 : 0.5}
+            />
+            <text
+              x={x + width / 2}
+              y={sharedY + 8}
+              textAnchor="middle"
+              fill={COLORS.dimText}
+              fontSize={6}
+            >
+              Shared Mem
+            </text>
+            {/* 8 bank indicators */}
+            {Array.from({ length: bankCount }, (_, bIdx) => (
+              <rect
+                key={bIdx}
+                x={x + padding + 2 + bIdx * bankWidth}
+                y={sharedY + 12}
+                width={bankWidth - 2}
+                height={8}
+                rx={1}
+                fill={
+                  highlightInternal === "shared" && currentEvent?.type === "bank_conflict"
+                    ? COLORS.cacheEvicted
+                    : "#a7f3d0"
+                }
+                stroke={COLORS.blockStroke}
+                strokeWidth={0.3}
+              />
+            ))}
+          </>
+        );
+      })()}
+
+      {/* L1 Cache row */}
+      {(() => {
+        const l1Y =
+          y +
+          headerHeight +
+          schedulerHeight +
+          gap +
+          warpGridHeight +
+          gap +
+          registerHeight +
+          gap +
+          sharedMemHeight +
+          gap;
+        const lineCount = 8;
+        const lineWidth = (innerWidth - 4) / lineCount;
+        return (
+          <>
+            <rect
+              x={x + padding}
+              y={l1Y}
+              width={innerWidth}
+              height={l1Height}
+              rx={2}
+              fill={
+                highlightInternal === "l1"
+                  ? `${highlightColor}20`
+                  : COLORS.l1CacheFill
+              }
+              stroke={
+                highlightInternal === "l1" ? highlightColor! : COLORS.blockStroke
+              }
+              strokeWidth={highlightInternal === "l1" ? 1.5 : 0.5}
+            />
+            <text
+              x={x + width / 2}
+              y={l1Y + 8}
+              textAnchor="middle"
+              fill={COLORS.dimText}
+              fontSize={6}
+            >
+              L1 Cache
+            </text>
+            {/* 8 cache line indicators */}
+            {Array.from({ length: lineCount }, (_, lIdx) => {
+              let lineFill: string = COLORS.cacheEmpty;
+              if (
+                highlightInternal === "l1" &&
+                currentEvent
+              ) {
+                if (currentEvent.type === "cache_hit") lineFill = COLORS.cacheHit;
+                else if (currentEvent.type === "cache_miss") lineFill = COLORS.cacheMiss;
+                else if (currentEvent.type === "cache_eviction")
+                  lineFill = COLORS.cacheEvicted;
+              }
+              return (
+                <rect
+                  key={lIdx}
+                  x={x + padding + 2 + lIdx * lineWidth}
+                  y={l1Y + 12}
+                  width={lineWidth - 2}
+                  height={8}
+                  rx={1}
+                  fill={lineFill}
+                  stroke={COLORS.blockStroke}
+                  strokeWidth={0.3}
+                />
+              );
+            })}
+          </>
+        );
+      })()}
+    </g>
+  );
+}
+
+// --- L2 Cache Component ---
+
+interface L2CacheProps {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly currentEvent: SimEvent | null;
+  readonly highlightColor: string | null;
+  readonly isHighlighted: boolean;
+  readonly highlightedLineIndex: number | undefined;
+}
+
+function L2CacheComponent({
+  x,
+  y,
+  width,
+  height,
+  currentEvent,
+  highlightColor,
+  isHighlighted,
+  highlightedLineIndex,
+}: L2CacheProps) {
+  const lineCount = 16;
+  const padding = 10;
+  const lineWidth = (width - padding * 2 - 60) / lineCount;
+
+  return (
+    <g data-testid="l2-cache">
+      {isHighlighted && highlightColor && (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={width + 6}
+          height={height + 6}
+          rx={6}
+          fill="none"
+          stroke={highlightColor}
+          strokeWidth={2.5}
+          opacity={0.7}
+        >
+          <animate
+            attributeName="opacity"
+            values="0.7;0.3;0.7"
+            dur="1.5s"
+            repeatCount="indefinite"
+          />
+        </rect>
+      )}
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={4}
+        fill={isHighlighted ? `${highlightColor}12` : COLORS.l2LayerFill}
+        stroke={isHighlighted ? highlightColor! : COLORS.blockStroke}
+        strokeWidth={isHighlighted ? 1.5 : 1}
+      />
+      <text
+        x={x + 10}
+        y={y + height / 2 + 4}
+        fill={COLORS.labelText}
+        fontSize={10}
+        fontWeight={500}
+      >
+        L2 Cache
+      </text>
+      {/* 16 cache line squares */}
+      {Array.from({ length: lineCount }, (_, i) => {
+        let fill: string = COLORS.cacheEmpty;
+        if (isHighlighted && currentEvent) {
+          if (highlightedLineIndex !== undefined && i === highlightedLineIndex % lineCount) {
+            if (currentEvent.type === "cache_hit") fill = COLORS.cacheHit;
+            else if (currentEvent.type === "cache_miss") fill = COLORS.cacheMiss;
+            else if (currentEvent.type === "cache_eviction") fill = COLORS.cacheEvicted;
+          } else if (highlightedLineIndex === undefined) {
+            // Highlight all lines subtly
+            fill = `${highlightColor}40`;
+          }
+        }
+        return (
+          <rect
+            key={i}
+            x={x + 70 + i * lineWidth}
+            y={y + (height - 12) / 2}
+            width={lineWidth - 2}
+            height={12}
+            rx={2}
+            fill={fill}
+            stroke={COLORS.blockStroke}
+            strokeWidth={0.4}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+// --- Data Movement Arrow ---
+
+interface DataArrowProps {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+  readonly color: string;
+}
+
+function DataMovementArrow({ x1, y1, x2, y2, color }: DataArrowProps) {
+  return (
+    <line
+      x1={x1}
+      y1={y1}
+      x2={x2}
+      y2={y2}
+      stroke={color}
+      strokeWidth={2}
+      strokeDasharray="6 3"
+      markerEnd="url(#dataArrowhead)"
+      opacity={0.9}
+    >
+      <animate
+        attributeName="stroke-dashoffset"
+        from="0"
+        to="-18"
+        dur="0.8s"
+        repeatCount="indefinite"
+      />
+    </line>
+  );
+}
+
+// --- Main GPUComponentRenderer ---
+
+export function GPUComponentRenderer() {
+  const zoomLevel = useAppStore((s) => s.zoomLevel);
+  const config = useAppStore((s) => s.config);
+  const _selectedEntityId = useAppStore((s) => s.selectedEntityId); // kept for compatibility
+  const currentIndex = useAppStore((s) => s.currentIndex);
+  const eventLog = useAppStore((s) => s.eventLog);
+
+  const currentEvent = eventLog?.events[currentIndex] ?? null;
+
+  if (!config) {
+    return (
+      <div
+        className="w-full h-full flex items-center justify-center"
+        data-testid="gpu-renderer-no-config"
+      >
+        <p className="text-sm text-zinc-400 dark:text-zinc-500">
+          No simulation configured
+        </p>
+      </div>
+    );
+  }
+
+  // Architecture info
+  const smCount = config.architectureProfile.smCount;
+  const visualSmCount = Math.min(smCount, 4); // Cap at 4 for layout
+  const gridSize = config.launchParams.gridSize;
+
+  // Determine which SM is affected by current event
+  const affectedSM = getAffectedSM(currentEvent, smCount);
+  const highlightColor = currentEvent ? getHighlightColor(currentEvent.type) : null;
+
+  // Determine active warp per SM based on event
+  const parsed = currentEvent
+    ? parseEventComponent(currentEvent.componentId)
+    : null;
+
+  // Compute which SM each block is assigned to (round-robin)
+  // Determine if each visual SM has an active block/warp
+  function getActiveWarpForSM(smIdx: number): number | null {
+    if (!currentEvent) return null;
+    if (parsed?.blockId !== undefined) {
+      const assignedSM = parsed.blockId % smCount;
+      if (assignedSM === smIdx) {
+        return parsed.warpId ?? 0;
+      }
+    }
+    return null;
+  }
+
+  function isSMActive(smIdx: number): boolean {
+    // An SM is active if any block is assigned to it
+    for (let b = 0; b < gridSize; b++) {
+      if (b % smCount === smIdx) return true;
+    }
+    return false;
+  }
+
+  // L2 cache highlight logic
+  const isL2Highlighted =
+    currentEvent !== null &&
+    parsed?.cacheLevel === "l2";
+  const isL2DataMovement =
+    currentEvent !== null &&
+    currentEvent.type === "data_movement" &&
+    (currentEvent.componentId.includes("l2") ||
+      currentEvent.componentId.includes("vram-to-l2"));
+
+  // VRAM / Memory Controller highlight
+  const isVRAMHighlighted =
+    currentEvent !== null &&
+    (parsed?.memoryLevel === "vram" ||
+      currentEvent.componentId.includes("vram"));
+  const isControllerHighlighted =
+    currentEvent !== null &&
+    currentEvent.type === "data_movement";
+
+  // Data movement arrow logic
+  const showDataArrow = currentEvent?.type === "data_movement";
+  const dataMovementDetails = currentEvent?.details as
+    | { source?: string; destination?: string }
+    | undefined;
+
+  // Layout constants
+  const svgWidth = 1000;
+  const svgHeight = 800;
+  const chipPadding = 20;
+  const smAreaTop = 50;
+  const smAreaHeight = 380;
+  const smGap = 16;
+  const smWidth =
+    (svgWidth - chipPadding * 2 - smGap * (visualSmCount - 1)) / visualSmCount;
+  const smHeight = smAreaHeight - 30;
+
+  const interconnectY = smAreaTop + smAreaHeight + 10;
+  const interconnectHeight = 20;
+
+  const l2Y = interconnectY + interconnectHeight + 15;
+  const l2Height = 40;
+
+  const controllerY = l2Y + l2Height + 20;
+  const controllerHeight = 30;
+
+  const vramY = controllerY + controllerHeight + 20;
+  const vramHeight = 40;
+
+  // Data arrow positions
+  function getLayerCenterY(layer: string): number {
+    switch (layer) {
+      case "l1":
+        return smAreaTop + smAreaHeight - 20;
+      case "l2":
+        return l2Y + l2Height / 2;
+      case "memory_controller":
+        return controllerY + controllerHeight / 2;
+      case "vram":
+        return vramY + vramHeight / 2;
+      default:
+        return l2Y;
+    }
+  }
+
+  return (
+    <svg
+      viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+      className="w-full h-full"
+      preserveAspectRatio="xMidYMid meet"
+      style={{ minHeight: "100%", minWidth: "100%" }}
+      aria-label={`GPU chip architecture diagram at ${zoomLevel} level`}
+      data-testid="gpu-renderer-svg"
+    >
+      {/* SVG Defs */}
+      <defs>
+        <marker
+          id="arrowhead"
+          markerWidth="8"
+          markerHeight="6"
+          refX="8"
+          refY="3"
+          orient="auto"
+        >
+          <polygon points="0 0, 8 3, 0 6" fill={COLORS.arrowStroke} />
+        </marker>
+        <marker
+          id="dataArrowhead"
+          markerWidth="8"
+          markerHeight="6"
+          refX="8"
+          refY="3"
+          orient="auto"
+        >
+          <polygon points="0 0, 8 3, 0 6" fill={COLORS.highlightDataMovement} />
+        </marker>
+      </defs>
+
+      {/* Background */}
+      <rect width={svgWidth} height={svgHeight} fill={COLORS.background} />
+
+      {/* GPU Chip border */}
+      <rect
+        x={8}
+        y={8}
+        width={svgWidth - 16}
+        height={svgHeight - 56}
+        rx={10}
+        fill="none"
+        stroke={COLORS.chipBorder}
+        strokeWidth={2}
+      />
+
+      {/* Chip title */}
+      <text
+        x={svgWidth / 2}
+        y={30}
+        textAnchor="middle"
+        fill={COLORS.labelText}
+        fontSize={13}
+        fontWeight={700}
+      >
+        GPU CHIP
+      </text>
+
+      {/* SMs */}
+      {Array.from({ length: visualSmCount }, (_, i) => {
+        const smX = chipPadding + i * (smWidth + smGap);
+        const smY = smAreaTop;
+        const active = isSMActive(i);
+        const highlighted = affectedSM === i;
+        const activeWarp = getActiveWarpForSM(i);
+
+        return (
+          <SMComponent
+            key={i}
+            smIndex={i}
+            x={smX}
+            y={smY}
+            width={smWidth}
+            height={smHeight}
+            isActive={active}
+            isHighlighted={highlighted}
+            highlightColor={highlighted ? highlightColor : null}
+            activeWarpId={activeWarp}
+            currentEvent={highlighted ? currentEvent : null}
+          />
+        );
+      })}
+
+      {/* Interconnect */}
+      <rect
+        x={chipPadding}
+        y={interconnectY}
+        width={svgWidth - chipPadding * 2}
+        height={interconnectHeight}
+        rx={3}
+        fill={COLORS.interconnectFill}
+        opacity={0.3}
+      />
+      <text
+        x={svgWidth / 2}
+        y={interconnectY + interconnectHeight / 2 + 4}
+        textAnchor="middle"
+        fill={COLORS.interconnectFill}
+        fontSize={10}
+        fontWeight={600}
+      >
+        INTERCONNECT
+      </text>
+
+      {/* L2 Cache */}
+      <L2CacheComponent
+        x={chipPadding}
+        y={l2Y}
+        width={svgWidth - chipPadding * 2}
+        height={l2Height}
+        currentEvent={currentEvent}
+        highlightColor={highlightColor}
+        isHighlighted={isL2Highlighted || isL2DataMovement}
+        highlightedLineIndex={parsed?.lineIndex}
+      />
+
+      {/* Down arrow between L2 and Controller */}
+      <text
+        x={svgWidth / 2}
+        y={l2Y + l2Height + 13}
+        textAnchor="middle"
+        fill={COLORS.arrowStroke}
+        fontSize={14}
+      >
+        ↕
+      </text>
+
+      {/* Memory Controller */}
+      <rect
+        x={chipPadding}
+        y={controllerY}
+        width={svgWidth - chipPadding * 2}
+        height={controllerHeight}
+        rx={4}
+        fill={
+          isControllerHighlighted
+            ? `${highlightColor}15`
+            : COLORS.controllerFill
+        }
+        stroke={
+          isControllerHighlighted ? highlightColor! : COLORS.blockStroke
+        }
+        strokeWidth={isControllerHighlighted ? 1.5 : 1}
+        data-testid="memory-controller"
+      />
+      <text
+        x={svgWidth / 2}
+        y={controllerY + controllerHeight / 2 + 4}
+        textAnchor="middle"
+        fill={COLORS.labelText}
+        fontSize={10}
+        fontWeight={500}
+      >
+        Memory Controller
+      </text>
+
+      {/* Down arrow between Controller and VRAM */}
+      <text
+        x={svgWidth / 2}
+        y={controllerY + controllerHeight + 13}
+        textAnchor="middle"
+        fill={COLORS.arrowStroke}
+        fontSize={14}
+      >
+        ↕
+      </text>
+
+      {/* VRAM */}
+      <rect
+        x={chipPadding}
+        y={vramY}
+        width={svgWidth - chipPadding * 2}
+        height={vramHeight}
+        rx={4}
+        fill={isVRAMHighlighted ? `${highlightColor}15` : COLORS.vramFill}
+        stroke={isVRAMHighlighted ? highlightColor! : COLORS.blockStroke}
+        strokeWidth={isVRAMHighlighted ? 1.5 : 1}
+        data-testid="vram"
+      />
+      <text
+        x={svgWidth / 2}
+        y={vramY + vramHeight / 2}
+        textAnchor="middle"
+        fill={COLORS.labelText}
+        fontSize={11}
+        fontWeight={500}
+      >
+        VRAM
+      </text>
+      <text
+        x={svgWidth / 2}
+        y={vramY + vramHeight / 2 + 14}
+        textAnchor="middle"
+        fill={COLORS.dimText}
+        fontSize={9}
+      >
+        (Global Memory)
+      </text>
+
+      {/* Data movement arrows (animated dashed lines between layers) */}
+      {showDataArrow && dataMovementDetails && (
+        <DataMovementArrow
+          x1={svgWidth / 2 - 30}
+          y1={getLayerCenterY(dataMovementDetails.source ?? "vram")}
+          x2={svgWidth / 2 - 30}
+          y2={getLayerCenterY(dataMovementDetails.destination ?? "l1")}
+          color={COLORS.highlightDataMovement}
+        />
+      )}
+
+      {/* Event info bar at the bottom */}
+      {currentEvent && (
+        <g data-testid="event-info-bar">
+          <rect
+            x={10}
+            y={svgHeight - 40}
+            width={svgWidth - 20}
+            height={32}
+            rx={6}
+            fill="#1f2937"
+            opacity={0.9}
+          />
+          <text
+            x={20}
+            y={svgHeight - 20}
+            fill="#f9fafb"
+            fontSize={11}
+            fontWeight={500}
+          >
+            Event {currentIndex + 1}: {explainEvent(currentEvent)}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+}

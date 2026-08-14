@@ -330,6 +330,11 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382052779
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385247981
       }
     ],
     "7.1 Implement Simulation slice in `src/store/simulation-slice.ts`": [
@@ -342,6 +347,11 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382053007
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385249183
       }
     ],
     "7.2 Implement UI slice in `src/store/ui-slice.ts`": [
@@ -354,6 +364,11 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382053692
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385249843
       }
     ],
     "7.3 Implement Playback slice in `src/store/playback-slice.ts`": [
@@ -366,6 +381,11 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382054116
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385250988
       }
     ],
     "7.4 Create combined store in `src/store/index.ts`": [
@@ -378,6 +398,11 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382054373
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385251550
       }
     ],
     "7.5 Implement state serialization and deserialization in `src/store/serialization.ts`": [
@@ -390,6 +415,11 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382054783
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385260664
       }
     ],
     "8.1 Implement `WorkspaceLayout` component with 4 resizable panels": [
@@ -402,6 +432,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382055162
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385285193
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385820234
       }
     ],
     "8.2 Implement responsive behavior for viewports below 1024px": [
@@ -414,6 +454,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382055640
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385833122
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386401016
       }
     ],
     "8.3 Implement `ExplorerPanel` with GPU hierarchy tree navigation": [
@@ -426,6 +476,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382056090
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385834837
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386401832
       }
     ],
     "8.4 Implement `InspectorPanel` for selected element details": [
@@ -438,6 +498,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382056534
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385835479
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386402589
       }
     ],
     "9. Checkpoint - Ensure all tests pass": [
@@ -450,6 +520,11 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382056719
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386412707
       }
     ],
     "10.1 Implement `PlaybackControls` component": [
@@ -462,6 +537,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382057048
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386413542
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386932072
       }
     ],
     "10.2 Implement `TimelinePanel` with event track": [
@@ -474,6 +559,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382057443
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386414341
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386932982
       }
     ],
     "11.1 Implement `GPUComponentRenderer` with SVG/Canvas rendering": [
@@ -486,6 +581,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382058525
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386955820
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786387445801
       }
     ],
     "11.2 Implement `SemanticZoomController` with progressive disclosure": [
@@ -498,6 +603,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382059097
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386956606
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786387446446
       }
     ],
     "11.3 Implement `AnimationEngine` for simulation-driven animations": [
@@ -510,6 +625,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382060264
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386957497
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786387447122
       }
     ],
     "11.4 Implement Warp visualization (4×8 thread grid)": [
@@ -522,6 +647,21 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382060579
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786387470871
+      },
+      {
+        "executionId": "c1d8709f-0cef-402d-9758-2529e9cc0de3",
+        "chatSessionId": "sess_51e15a9a-6876-441f-adde-76d725b4dad9",
+        "timestamp": 1786512912669
+      },
+      {
+        "executionId": "c1d8709f-0cef-402d-9758-2529e9cc0de3",
+        "chatSessionId": "sess_51e15a9a-6876-441f-adde-76d725b4dad9",
+        "timestamp": 1786513342198
       }
     ],
     "11.5 Implement Memory Coalescing Visualization": [
@@ -534,6 +674,21 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382061252
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786387471749
+      },
+      {
+        "executionId": "f4608c4a-3c6b-4f35-b6f3-5c406a8c18af",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786513402300
+      },
+      {
+        "executionId": "aad457e3-16d0-4102-a77a-1e449ad9d051",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786552261183
       }
     ],
     "11.6 Implement Warp Divergence Visualization": [
@@ -546,6 +701,21 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382061682
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786387473009
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786552465329
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786553222173
       }
     ],
     "11.7 Implement Cache Visualization (L1/L2)": [
@@ -558,6 +728,21 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382062034
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786387473667
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786552478095
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786553223471
       }
     ],
     "11.8 Implement Shared Memory and Bank Conflict Visualization": [
@@ -570,6 +755,21 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382062531
+      },
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786387474620
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786552478700
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786553224455
       }
     ],
     "11.9 Implement Occupancy Visualization": [
@@ -582,6 +782,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382063162
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786552478933
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786553225703
       }
     ],
     "12. Checkpoint - Ensure all tests pass": [
@@ -594,6 +804,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382063745
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786553240427
+      },
+      {
+        "executionId": "c8036f69-b996-47ef-a49b-d27fa215c5de",
+        "chatSessionId": "sess_7e06604d-b164-4bd9-b128-3afbe252cab5",
+        "timestamp": 1786553409338
       }
     ],
     "13.1 Implement `GuidedExperiment` framework in `src/lib/experiments/framework.ts`": [
@@ -606,6 +826,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382064282
+      },
+      {
+        "executionId": "3c49d408-682b-41dd-88f9-f34a07cdd002",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786553663722
+      },
+      {
+        "executionId": "3c49d408-682b-41dd-88f9-f34a07cdd002",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786555127910
       }
     ],
     "13.2 Implement Memory Coalescing experiment": [
@@ -618,6 +848,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382065474
+      },
+      {
+        "executionId": "3c49d408-682b-41dd-88f9-f34a07cdd002",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786555151994
+      },
+      {
+        "executionId": "6d43b4cd-6d9e-4235-b739-eca68aace65c",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786556922675
       }
     ],
     "13.3 Implement Warp Divergence experiment": [
@@ -630,6 +870,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382066495
+      },
+      {
+        "executionId": "3c49d408-682b-41dd-88f9-f34a07cdd002",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786555153152
+      },
+      {
+        "executionId": "6d43b4cd-6d9e-4235-b739-eca68aace65c",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786556923386
       }
     ],
     "13.4 Implement Shared Memory Bank Conflicts experiment": [
@@ -642,6 +892,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382067951
+      },
+      {
+        "executionId": "3c49d408-682b-41dd-88f9-f34a07cdd002",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786555154012
+      },
+      {
+        "executionId": "6d43b4cd-6d9e-4235-b739-eca68aace65c",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786556924236
       }
     ],
     "13.5 Implement Occupancy experiment": [
@@ -654,6 +914,16 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382068633
+      },
+      {
+        "executionId": "3c49d408-682b-41dd-88f9-f34a07cdd002",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786555154425
+      },
+      {
+        "executionId": "6d43b4cd-6d9e-4235-b739-eca68aace65c",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786556924938
       }
     ],
     "14.1 Implement Architecture Explorer selection UI": [
@@ -666,6 +936,31 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382069462
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557079338
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557137513
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558887097
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558996696
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559438852
       }
     ],
     "14.2 Implement Architecture comparison view": [
@@ -678,6 +973,31 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382070212
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557079689
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557138282
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558887318
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558997949
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559439567
       }
     ],
     "15.1 Implement `RooflineChart` component": [
@@ -690,6 +1010,31 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382071160
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557079960
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557139204
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558887546
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558999565
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559440586
       }
     ],
     "15.2 Implement Arithmetic Intensity guided experiment": [
@@ -702,6 +1047,31 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382071751
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557080114
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557139713
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558887863
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559000341
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559441343
       }
     ],
     "16.1 Define 20 lessons data in `src/lib/learning/lessons.ts`": [
@@ -714,6 +1084,31 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382072333
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557080293
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557140583
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558888087
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559000797
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559442172
       }
     ],
     "16.2 Implement `LearningPathView` component": [
@@ -726,6 +1121,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382073211
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557080474
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558888288
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559463927
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560050792
       }
     ],
     "16.3 Implement learning progress persistence with local storage": [
@@ -738,6 +1153,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382073797
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557080670
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558888482
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559464681
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560051551
       }
     ],
     "17.1 Implement Event Explanation Mode": [
@@ -750,6 +1185,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382074335
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557080837
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558888800
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559465278
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560052375
       }
     ],
     "18.1 Implement Performance Investigation Mode": [
@@ -762,6 +1217,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382075060
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557080989
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558889110
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559466134
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560053093
       }
     ],
     "19. Checkpoint - Ensure all tests pass": [
@@ -774,6 +1249,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382076357
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557081157
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558889251
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559466902
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560053997
       }
     ],
     "20.1 Implement keyboard navigation and focus management": [
@@ -786,6 +1281,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382077025
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557081310
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558889381
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560062022
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786561212164
       }
     ],
     "20.2 Implement ARIA labels and live regions": [
@@ -798,6 +1313,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382078180
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557081462
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558889501
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560062823
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786561212732
       }
     ],
     "20.3 Implement reduced motion support": [
@@ -810,6 +1345,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382078904
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557081644
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558889672
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560064236
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786561213205
       }
     ],
     "20.4 Implement color-independent state encoding": [
@@ -822,6 +1377,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382079680
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557081983
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558889809
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560064627
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786561213447
       }
     ],
     "22. Final checkpoint - Ensure all tests pass": [
@@ -834,6 +1409,26 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786382080943
+      },
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557082208
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786558889943
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786561234373
+      },
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786561439345
       }
     ],
     "1. Project scaffolding and configuration": [
@@ -862,6 +1457,76 @@
         "executionId": "f0c0144e-bc49-444c-a6dc-c9839570c890",
         "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
         "timestamp": 1786383752822
+      }
+    ],
+    "7. Zustand state management": [
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786385260776
+      }
+    ],
+    "8. Workspace layout and panels": [
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386402796
+      }
+    ],
+    "10. Playback controls and Timeline": [
+      {
+        "executionId": "a0d9b82d-3cf7-4411-8c66-057ad11ec9cc",
+        "chatSessionId": "sess_8fb8f4b7-c4ed-4af3-afb7-a305550410f9",
+        "timestamp": 1786386933382
+      }
+    ],
+    "13. Guided Experiments framework and MVP experiments": [
+      {
+        "executionId": "6d43b4cd-6d9e-4235-b739-eca68aace65c",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786556925282
+      }
+    ],
+    "11. Visualization system (SVG/Canvas)": [
+      {
+        "executionId": "50df6087-0899-4be0-8a23-d2a0cdc22f00",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786557113314
+      }
+    ],
+    "14. Architecture Explorer and comparison": [
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559439682
+      }
+    ],
+    "15. Roofline Chart": [
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786559441442
+      }
+    ],
+    "16. Learning Path": [
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560051668
+      }
+    ],
+    "17. Event Explanation Mode (\"What Actually Happened?\")": [
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560052541
+      }
+    ],
+    "18. Performance Investigation Mode (\"Why Is This Slow?\")": [
+      {
+        "executionId": "5503920c-411f-4561-b536-aff29689a595",
+        "chatSessionId": "sess_769380e9-0370-47b4-8b36-51ee150373c9",
+        "timestamp": 1786560053235
       }
     ]
   }

@@ -561,7 +561,7 @@ describe("Map serialization/deserialization via toSerializableState/fromSerializ
         config: createMinimalConfig(),
         eventLog: null,
         stateSnapshots,
-        status: "completed" as const,
+        simulationStatus: "completed" as const,
         error: null,
       },
       playback: {
@@ -612,7 +612,7 @@ describe("Map serialization/deserialization via toSerializableState/fromSerializ
         config: null,
         eventLog: null,
         stateSnapshots: new Map<number, SimState>(),
-        status: "idle" as const,
+        simulationStatus: "idle" as const,
         error: null,
       },
       playback: {

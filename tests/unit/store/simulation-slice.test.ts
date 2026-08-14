@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createStore } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
 import {
   createSimulationSlice,
   type SimulationSlice,
@@ -96,7 +96,7 @@ function createMockWorkerManager(options?: {
 // --- Tests ---
 
 describe("SimulationSlice", () => {
-  let store: ReturnType<typeof createStore<SimulationSlice>>;
+  let store: StoreApi<SimulationSlice>;
   let mockManager: ReturnType<typeof createMockWorkerManager>;
 
   beforeEach(() => {
@@ -118,7 +118,7 @@ describe("SimulationSlice", () => {
     });
 
     it("has idle status", () => {
-      expect(store.getState().status).toBe("idle");
+      expect(store.getState().simulationStatus).toBe("idle");
     });
 
     it("has null error", () => {
@@ -136,7 +136,7 @@ describe("SimulationSlice", () => {
     it("sets status to idle", () => {
       const config = createTestConfig();
       store.getState().initSimulation(config);
-      expect(store.getState().status).toBe("idle");
+      expect(store.getState().simulationStatus).toBe("idle");
     });
 
     it("clears eventLog", () => {
@@ -179,7 +179,7 @@ describe("SimulationSlice", () => {
       const promise = store.getState().runSimulation();
 
       // Status should be running before resolution
-      expect(store.getState().status).toBe("running");
+      expect(store.getState().simulationStatus).toBe("running");
 
       resolveRun(eventLog);
       await promise;
@@ -195,7 +195,7 @@ describe("SimulationSlice", () => {
       await store.getState().runSimulation();
 
       expect(store.getState().eventLog).toEqual(eventLog);
-      expect(store.getState().status).toBe("completed");
+      expect(store.getState().simulationStatus).toBe("completed");
     });
 
     it("calls worker manager initSimulation with config", async () => {
@@ -231,7 +231,7 @@ describe("SimulationSlice", () => {
       store.getState().initSimulation(createTestConfig());
       await store.getState().runSimulation();
 
-      expect(store.getState().status).toBe("error");
+      expect(store.getState().simulationStatus).toBe("error");
       expect(store.getState().error).toBe("Worker init failed");
     });
 
@@ -244,14 +244,14 @@ describe("SimulationSlice", () => {
       store.getState().initSimulation(createTestConfig());
       await store.getState().runSimulation();
 
-      expect(store.getState().status).toBe("error");
+      expect(store.getState().simulationStatus).toBe("error");
       expect(store.getState().error).toBe("Simulation crashed");
     });
 
     it("sets error when no config is set", async () => {
       await store.getState().runSimulation();
 
-      expect(store.getState().status).toBe("error");
+      expect(store.getState().simulationStatus).toBe("error");
       expect(store.getState().error).toBe("No simulation config set");
     });
 
@@ -265,13 +265,13 @@ describe("SimulationSlice", () => {
       store.getState().initSimulation(config);
 
       // Manually simulate a previous error
-      store.setState({ error: "previous error", status: "error" });
+      store.setState({ error: "previous error", simulationStatus: "error" });
       expect(store.getState().error).toBe("previous error");
 
       // Run again — error should be cleared
       await store.getState().runSimulation();
       expect(store.getState().error).toBeNull();
-      expect(store.getState().status).toBe("completed");
+      expect(store.getState().simulationStatus).toBe("completed");
     });
   });
 
@@ -285,7 +285,7 @@ describe("SimulationSlice", () => {
       // Set up state through normal flow
       store.getState().initSimulation(config);
       await store.getState().runSimulation();
-      expect(store.getState().status).toBe("completed");
+      expect(store.getState().simulationStatus).toBe("completed");
 
       // Reset
       store.getState().resetSimulation();
@@ -293,16 +293,16 @@ describe("SimulationSlice", () => {
       expect(store.getState().config).toBeNull();
       expect(store.getState().eventLog).toBeNull();
       expect(store.getState().stateSnapshots.size).toBe(0);
-      expect(store.getState().status).toBe("idle");
+      expect(store.getState().simulationStatus).toBe("idle");
       expect(store.getState().error).toBeNull();
     });
 
     it("resets from error state", () => {
-      store.setState({ error: "something failed", status: "error" });
+      store.setState({ error: "something failed", simulationStatus: "error" });
 
       store.getState().resetSimulation();
 
-      expect(store.getState().status).toBe("idle");
+      expect(store.getState().simulationStatus).toBe("idle");
       expect(store.getState().error).toBeNull();
     });
   });
