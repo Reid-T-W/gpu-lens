@@ -23,52 +23,52 @@ import { explainEvent } from "@/lib/explanations/event-explainer";
 // --- Color Palette ---
 
 const COLORS = {
-  // Structure
-  background: "#fafafa",
-  gridBorder: "#71717a", // zinc-500
-  blockFill: "#f4f4f5", // zinc-100
-  blockStroke: "#a1a1aa", // zinc-400
+  // Structure — Dark theme
+  background: "#1e293b", // slate-800
+  gridBorder: "#475569", // slate-600
+  blockFill: "#334155", // slate-700
+  blockStroke: "#475569", // slate-600
   // States
-  active: "#3b82f6", // blue-500
-  inactive: "#d4d4d8", // zinc-300
-  stalled: "#f59e0b", // amber-500
-  completed: "#22c55e", // green-500
-  diverged: "#ef4444", // red-500
+  active: "#4ade80", // green-400
+  inactive: "#475569", // slate-600
+  stalled: "#fbbf24", // amber-400
+  completed: "#4ade80", // green-400
+  diverged: "#f87171", // red-400
   // Selection
-  selectedStroke: "#2563eb", // blue-600
-  selectedGlow: "#93c5fd", // blue-300
-  // SM components
-  schedulerFill: "#ede9fe", // violet-100
-  registerFill: "#fef3c7", // amber-100
-  sharedMemFill: "#d1fae5", // emerald-100
-  l1CacheFill: "#dbeafe", // blue-100
-  execUnitFill: "#fce7f3", // pink-100
-  // Memory hierarchy
-  registerLayerFill: "#fef3c7", // amber-100
-  l1LayerFill: "#dbeafe", // blue-100
-  l2LayerFill: "#e0e7ff", // indigo-100
-  controllerFill: "#f3e8ff", // purple-100
-  vramFill: "#f1f5f9", // slate-100
-  arrowStroke: "#6366f1", // indigo-500
-  // Text
-  labelText: "#3f3f46", // zinc-700
-  dimText: "#71717a", // zinc-500
-  // Event highlights
-  highlightInstruction: "#3b82f6", // blue-500
-  highlightMemory: "#8b5cf6", // purple-500
-  highlightCacheHit: "#22c55e", // green-500
-  highlightCacheMiss: "#ef4444", // red-500
-  highlightStall: "#f59e0b", // amber-500
-  highlightDataMovement: "#06b6d4", // cyan-500
-  // New chip-level colors
-  chipBorder: "#334155", // slate-700
-  smBackground: "#f0f9ff", // sky-50
+  selectedStroke: "#60a5fa", // blue-400
+  selectedGlow: "#60a5fa", // blue-400
+  // SM components — Dark fills
+  schedulerFill: "#3b1f7a", // dark violet
+  registerFill: "#422006", // dark amber
+  sharedMemFill: "#064e3b", // dark emerald
+  l1CacheFill: "#1e3a5f", // dark blue
+  execUnitFill: "#4a0d2b", // dark pink
+  // Memory hierarchy — Dark fills
+  registerLayerFill: "#422006", // dark amber
+  l1LayerFill: "#1e3a5f", // dark blue
+  l2LayerFill: "#1e1b4b", // dark indigo
+  controllerFill: "#2e1065", // dark purple
+  vramFill: "#0f172a", // slate-900
+  arrowStroke: "#818cf8", // indigo-400
+  // Text — Light on dark
+  labelText: "#f1f5f9", // slate-100
+  dimText: "#94a3b8", // slate-400
+  // Event highlights — Vibrant accents
+  highlightInstruction: "#60a5fa", // blue-400
+  highlightMemory: "#a78bfa", // purple-400
+  highlightCacheHit: "#4ade80", // green-400
+  highlightCacheMiss: "#f87171", // red-400
+  highlightStall: "#fbbf24", // amber-400
+  highlightDataMovement: "#22d3ee", // cyan-400
+  // Chip-level colors — Dark theme
+  chipBorder: "#475569", // slate-600
+  smBackground: "#334155", // slate-700
   interconnectFill: "#818cf8", // indigo-400
-  cacheEmpty: "#e4e4e7", // zinc-200
-  cacheValid: "#3b82f6", // blue-500
-  cacheHit: "#22c55e", // green-500
-  cacheMiss: "#ef4444", // red-500
-  cacheEvicted: "#f59e0b", // amber-500
+  cacheEmpty: "#475569", // slate-600
+  cacheValid: "#60a5fa", // blue-400
+  cacheHit: "#4ade80", // green-400
+  cacheMiss: "#f87171", // red-400
+  cacheEvicted: "#fbbf24", // amber-400
 } as const;
 
 // --- Event component parsing ---
@@ -694,7 +694,7 @@ export function GPUComponentRenderer() {
         className="w-full h-full flex items-center justify-center"
         data-testid="gpu-renderer-no-config"
       >
-        <p className="text-sm text-zinc-400 dark:text-zinc-500">
+        <p className="text-sm text-slate-500">
           No simulation configured
         </p>
       </div>

@@ -1,388 +1,479 @@
 "use client";
 
 /**
- * AppShell — Top-level client component that composes the full GPU Explorer UI.
+ * AppShell — Dark-themed GPU execution debugger/educational simulator.
  *
- * Wraps all components in the LiveRegionProvider for accessibility,
- * and renders the WorkspaceLayout with all four panels populated.
- *
- * Central panel provides tab navigation between:
- * - Simulation (default): GPUComponentRenderer + SemanticZoomController + experiment selector grid.
- *   When an experiment is selected, the full visual experiment component is rendered:
- *   MemoryCoalescingExperiment, WarpDivergenceExperiment, BankConflictsExperiment,
- *   OccupancyExperiment, or ArithmeticIntensityExperiment.
- * - Architecture: ArchitectureExplorer + ArchitectureComparison
- * - Roofline: RooflineChart with architecture selector
- * - Learn: LearningPathView (20-lesson curriculum)
- *
- * Inspector panel includes a mode toggle:
- * - Normal (default)
- * - "What Happened?" (Event Explanation Mode)
- * - "Why Slow?" (Performance Investigation Mode)
+ * Layout:
+ * - Header bar: GPULens branding, kernel info, status, action buttons
+ * - Left sidebar: Playback controls, legend, navigation
+ * - Main area: GPU chip diagram, metric cards, kernel code panel
+ * - Right sidebar: Simulation log, hardware specs, thread inspector
+ * - Bottom bar: Timeline with playback controls and event dots
  */
 
-import { useState, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { LiveRegionProvider, SimulationStatusAnnouncer } from "@/components/accessibility";
-import { WorkspaceLayout } from "@/components/workspace/WorkspaceLayout";
-import { ExplorerPanel } from "@/components/workspace/ExplorerPanel";
-import { InspectorPanel } from "@/components/workspace/InspectorPanel";
-import { TimelinePanel } from "@/components/playback/TimelinePanel";
-import { PlaybackControls } from "@/components/playback/PlaybackControls";
 import { GPUComponentRenderer } from "@/components/visualization/GPUComponentRenderer";
-import { SemanticZoomController } from "@/components/visualization/SemanticZoomController";
-import { MemoryCoalescingExperiment } from "@/components/experiments/MemoryCoalescingExperiment";
-import { WarpDivergenceExperiment } from "@/components/experiments/WarpDivergenceExperiment";
-import { BankConflictsExperiment } from "@/components/experiments/BankConflictsExperiment";
-import { OccupancyExperiment } from "@/components/experiments/OccupancyExperiment";
-import { ArithmeticIntensityExperiment } from "@/components/experiments/ArithmeticIntensityExperiment";
-import { ArchitectureExplorer } from "@/components/architecture/ArchitectureExplorer";
-import { ArchitectureComparison } from "@/components/architecture/ArchitectureComparison";
-import { LearningPathView } from "@/components/learning/LearningPathView";
-import { RooflineChart } from "@/components/visualization/RooflineChart";
-import { EventExplanationMode } from "@/components/modes/EventExplanationMode";
-import { PerformanceInvestigationMode } from "@/components/modes/PerformanceInvestigationMode";
-import { ARCHITECTURE_PROFILES } from "@/lib/sim/profiles";
+import { KernelCodePanel } from "@/components/debugger/KernelCodePanel";
+import { MetricCards } from "@/components/debugger/MetricCards";
+import { SimulationLog } from "@/components/debugger/SimulationLog";
+import { HardwareSpecs } from "@/components/debugger/HardwareSpecs";
 import { useAppStore } from "@/store";
-import type { ArchitectureProfile } from "@/lib/sim/types";
+import { VECTOR_ADDITION_KERNEL } from "@/lib/sim/kernels";
+import { ARCHITECTURE_PROFILES } from "@/lib/sim/profiles";
 
-// --- Types ---
+// --- Navigation items ---
 
-type CentralTab = "simulation" | "architecture" | "roofline" | "learn";
+type NavItem = "core-inspector" | "memory-map" | "profiler" | "console";
 
-// --- Tab definitions ---
-
-const CENTRAL_TABS: { id: CentralTab; label: string }[] = [
-  { id: "simulation", label: "Simulation" },
-  { id: "architecture", label: "Architecture" },
-  { id: "roofline", label: "Roofline" },
-  { id: "learn", label: "Learn" },
+const NAV_ITEMS: { id: NavItem; label: string; icon: string }[] = [
+  { id: "core-inspector", label: "Core Inspector", icon: "⚡" },
+  { id: "memory-map", label: "Memory Map", icon: "🗺" },
+  { id: "profiler", label: "Profiler", icon: "📊" },
+  { id: "console", label: "Console", icon: "⌨" },
 ];
 
-// --- Central Tab Content Components ---
+// --- Legend items ---
 
-// --- Experiment definitions for the selector ---
-
-type ExperimentId = "memory-coalescing" | "warp-divergence" | "bank-conflicts" | "occupancy" | "arithmetic-intensity";
-
-const EXPERIMENTS: { id: ExperimentId; label: string; description: string }[] = [
-  { id: "memory-coalescing", label: "Memory Coalescing", description: "Thread access patterns & memory transactions" },
-  { id: "warp-divergence", label: "Warp Divergence", description: "Branch divergence & thread masking" },
-  { id: "bank-conflicts", label: "Bank Conflicts", description: "Shared memory bank access patterns" },
-  { id: "occupancy", label: "Occupancy", description: "Resource usage & parallelism limits" },
-  { id: "arithmetic-intensity", label: "Arithmetic Intensity", description: "Compute vs memory bound analysis" },
+const LEGEND_ITEMS = [
+  { label: "Instruction", color: "var(--accent-green)" },
+  { label: "Stall", color: "var(--accent-amber)" },
+  { label: "Cache Hit", color: "var(--accent-blue)" },
+  { label: "Cache Miss", color: "var(--accent-red)" },
 ];
 
-/** Simulation tab: GPU renderer + zoom (default) OR full experiment component when selected */
-function SimulationTabContent() {
-  const [selectedExperiment, setSelectedExperiment] = useState<ExperimentId | null>(null);
+// --- Event dot color helper ---
 
-  const handleSelectExperiment = useCallback((id: ExperimentId) => {
-    setSelectedExperiment(id);
-  }, []);
+function getEventDotColor(type: string): string {
+  switch (type) {
+    case "instruction_issue": return "var(--accent-green)";
+    case "cache_hit": return "var(--accent-blue)";
+    case "cache_miss": return "var(--accent-red)";
+    case "warp_stall": return "var(--accent-amber)";
+    case "data_movement": return "var(--accent-cyan)";
+    default: return "var(--text-muted)";
+  }
+}
 
-  const handleBackToVisualization = useCallback(() => {
-    setSelectedExperiment(null);
-  }, []);
+// --- Header Component ---
 
-  // Render the selected experiment's full visual component
-  if (selectedExperiment) {
-    return (
-      <div className="flex h-full flex-col">
-        <div className="flex flex-shrink-0 items-center gap-3 border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
-          <button
-            type="button"
-            onClick={handleBackToVisualization}
-            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Back to GPU visualization"
-          >
-            <span aria-hidden="true">&larr;</span> Back to Visualization
-          </button>
-          <span className="text-sm font-medium text-foreground">
-            {EXPERIMENTS.find((e) => e.id === selectedExperiment)?.label}
+function DebuggerHeader() {
+  const config = useAppStore((s) => s.config);
+  const currentIndex = useAppStore((s) => s.currentIndex);
+  const simulationStatus = useAppStore((s) => s.simulationStatus);
+  const stepForward = useAppStore((s) => s.stepForward);
+
+  const kernelName = config?.kernel.name ?? "vectorAdd";
+  const cycle = currentIndex;
+  const gridSize = config?.launchParams.gridSize ?? 32;
+  const blockSize = config?.launchParams.blockSize ?? 32;
+
+  const statusLabel = simulationStatus === "running" ? "ACTIVE - RUNNING"
+    : simulationStatus === "completed" ? "COMPLETED"
+    : simulationStatus === "error" ? "ERROR"
+    : "IDLE";
+
+  const statusDotColor = simulationStatus === "running" ? "var(--accent-green)"
+    : simulationStatus === "completed" ? "var(--accent-blue)"
+    : simulationStatus === "error" ? "var(--accent-red)"
+    : "var(--text-muted)";
+
+  return (
+    <header className="flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-2">
+      {/* Left: Logo */}
+      <div className="flex items-center gap-3">
+        <h1 className="font-mono text-sm font-bold text-[var(--text-primary)]">
+          <span className="text-[var(--accent-green)]">GPU</span>Lens
+          <span className="ml-1 text-[10px] text-[var(--text-muted)]">v1.0</span>
+        </h1>
+      </div>
+
+      {/* Center: Simulation Info */}
+      <div className="flex items-center gap-4 font-mono text-xs text-[var(--text-secondary)]">
+        <span>Kernel: <span className="text-[var(--accent-cyan)]">{kernelName}</span></span>
+        <span className="text-[var(--text-muted)]">|</span>
+        <span>Cycle <span className="text-[var(--text-primary)]">{cycle}</span></span>
+        <span className="text-[var(--text-muted)]">|</span>
+        <span>Grid <span className="text-[var(--text-primary)]">1×{gridSize}</span></span>
+        <span className="text-[var(--text-muted)]">|</span>
+        <span>Block <span className="text-[var(--text-primary)]">{blockSize}</span></span>
+      </div>
+
+      {/* Right: Status + Actions */}
+      <div className="flex items-center gap-3">
+        {/* Status badge */}
+        <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-color)] px-3 py-1">
+          <span
+            className="inline-block h-2 w-2 rounded-full"
+            style={{ backgroundColor: statusDotColor }}
+          />
+          <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+            {statusLabel}
           </span>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto p-4">
-          {selectedExperiment === "memory-coalescing" && <MemoryCoalescingExperiment />}
-          {selectedExperiment === "warp-divergence" && <WarpDivergenceExperiment />}
-          {selectedExperiment === "bank-conflicts" && <BankConflictsExperiment />}
-          {selectedExperiment === "occupancy" && <OccupancyExperiment />}
-          {selectedExperiment === "arithmetic-intensity" && <ArithmeticIntensityExperiment />}
-        </div>
-      </div>
-    );
-  }
 
-  // Default: GPU visualization + experiment selector grid
-  return (
-    <div className="h-full overflow-y-auto">
-      <div className="flex flex-col gap-4 p-4">
-        <SemanticZoomController />
-        <div className="w-full aspect-[4/3] min-h-[350px] max-h-[500px] rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-          <GPUComponentRenderer />
-        </div>
-        <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
-          <h3 className="mb-3 text-sm font-semibold text-foreground">Experiments</h3>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {EXPERIMENTS.map((experiment) => (
-              <button
-                key={experiment.id}
-                type="button"
-                onClick={() => handleSelectExperiment(experiment.id)}
-                className="rounded-lg border border-zinc-200 bg-background p-3 text-left transition-colors hover:border-primary hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-zinc-700"
-              >
-                <span className="block text-sm font-medium text-foreground">
-                  {experiment.label}
-                </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {experiment.description}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* Next Event button */}
+        <button
+          type="button"
+          onClick={stepForward}
+          className="rounded border border-[var(--accent-green)]/50 bg-transparent px-3 py-1 font-mono text-[11px] text-[var(--accent-green)] transition-colors hover:bg-[var(--accent-green)]/10"
+        >
+          Next Event
+        </button>
+
+        {/* Export Trace button */}
+        <button
+          type="button"
+          className="rounded border border-[var(--border-color)] bg-transparent px-3 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
+        >
+          Export Trace
+        </button>
       </div>
-    </div>
+    </header>
   );
 }
 
-/** Architecture tab: Explorer + side-by-side comparison */
-function ArchitectureTabContent() {
-  const [selectedProfiles, setSelectedProfiles] = useState<ArchitectureProfile[]>([]);
+// --- Left Sidebar Component ---
 
-  const handleProfileSelect = useCallback((profile: ArchitectureProfile) => {
-    setSelectedProfiles((prev) => {
-      // If already selected, deselect it
-      if (prev.some((p) => p.id === profile.id)) {
-        return prev.filter((p) => p.id !== profile.id);
-      }
-      // Keep at most 2 profiles selected for comparison
-      if (prev.length >= 2) {
-        return [prev[1], profile];
-      }
-      return [...prev, profile];
-    });
-  }, []);
+function LeftSidebar() {
+  const [activeNav, setActiveNav] = useState<NavItem>("core-inspector");
+  const speed = useAppStore((s) => s.speed);
+  const status = useAppStore((s) => s.status);
+  const currentIndex = useAppStore((s) => s.currentIndex);
+  const stepForward = useAppStore((s) => s.stepForward);
+  const stepBackward = useAppStore((s) => s.stepBackward);
+  const play = useAppStore((s) => s.play);
+  const pause = useAppStore((s) => s.pause);
+
+  const isPlaying = status === "playing";
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
-      <ArchitectureExplorer onProfileSelect={handleProfileSelect} />
-      {selectedProfiles.length === 2 && (
-        <div className="mt-4">
-          <h3 className="mb-3 text-sm font-semibold text-foreground">
-            Architecture Comparison
-          </h3>
-          <ArchitectureComparison
-            profileA={selectedProfiles[0]}
-            profileB={selectedProfiles[1]}
-          />
-        </div>
-      )}
-      {selectedProfiles.length === 1 && (
-        <p className="text-sm text-muted-foreground italic">
-          Select a second architecture profile to see a side-by-side comparison.
+    <aside className="flex w-[200px] shrink-0 flex-col border-r border-[var(--border-color)] bg-[var(--bg-primary)]">
+      {/* Playback Section */}
+      <div className="border-b border-[var(--border-color)] p-3">
+        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+          Playback
         </p>
-      )}
-    </div>
-  );
-}
-
-/** Roofline tab: RooflineChart with architecture profile selector */
-function RooflineTabContent() {
-  const [selectedProfileId, setSelectedProfileId] = useState<string>(
-    ARCHITECTURE_PROFILES[0]?.id ?? ""
-  );
-
-  const selectedProfile = ARCHITECTURE_PROFILES.find((p) => p.id === selectedProfileId);
-
-  const handleProfileChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      setSelectedProfileId(e.target.value);
-    },
-    []
-  );
-
-  if (!selectedProfile) {
-    return (
-      <div className="flex h-full items-center justify-center p-4">
-        <p className="text-sm text-muted-foreground">No architecture profiles available.</p>
+        {/* Time display */}
+        <div className="mb-3 text-center font-mono text-lg text-[var(--text-primary)]">
+          {String(Math.floor(currentIndex / 60)).padStart(2, "0")}:{String(currentIndex % 60).padStart(2, "0")}
+        </div>
+        {/* Transport controls */}
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={stepBackward}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80"
+            aria-label="Step backward"
+          >
+            ◀◀
+          </button>
+          <button
+            type="button"
+            onClick={isPlaying ? pause : play}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-green)]/20 text-[var(--accent-green)] hover:bg-[var(--accent-green)]/30"
+            aria-label={isPlaying ? "Pause" : "Play"}
+          >
+            {isPlaying ? "⏸" : "▶"}
+          </button>
+          <button
+            type="button"
+            onClick={stepForward}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80"
+            aria-label="Step forward"
+          >
+            ▶▶
+          </button>
+        </div>
+        {/* Speed indicator */}
+        <div className="mt-2 text-center font-mono text-[10px] text-[var(--text-muted)]">
+          Speed: {speed}x
+        </div>
       </div>
-    );
-  }
 
-  return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
-      <div className="flex items-center gap-3">
-        <label
-          htmlFor="roofline-profile-select"
-          className="text-sm font-medium text-foreground"
-        >
-          Architecture Profile:
-        </label>
-        <select
-          id="roofline-profile-select"
-          value={selectedProfileId}
-          onChange={handleProfileChange}
-          className="rounded-md border border-zinc-300 bg-background px-3 py-1.5 text-sm text-foreground dark:border-zinc-700"
-        >
-          {ARCHITECTURE_PROFILES.map((profile) => (
-            <option key={profile.id} value={profile.id}>
-              {profile.name}
-            </option>
+      {/* Legend Section */}
+      <div className="border-b border-[var(--border-color)] p-3">
+        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+          Simulation Legend
+        </p>
+        <div className="flex flex-col gap-1.5">
+          {LEGEND_ITEMS.map((item) => (
+            <div key={item.label} className="flex items-center gap-2">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: item.color }}
+              />
+              <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                {item.label}
+              </span>
+            </div>
           ))}
-        </select>
+        </div>
       </div>
-      <RooflineChart profile={selectedProfile} />
-    </div>
+
+      {/* Navigation Section */}
+      <div className="flex-1 p-3">
+        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+          Navigation
+        </p>
+        <nav className="flex flex-col gap-1">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveNav(item.id)}
+              className={`flex items-center gap-2 rounded px-2 py-1.5 text-left font-mono text-[11px] transition-colors ${
+                activeNav === item.id
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/50 hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <span>{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+    </aside>
   );
 }
 
-/** Learn tab: Full learning path curriculum */
-function LearnTabContent() {
-  return <LearningPathView />;
-}
+// --- Right Sidebar Component ---
 
-/**
- * Central content area with horizontal tab navigation.
- */
-function CentralContent() {
-  const [activeTab, setActiveTab] = useState<CentralTab>("simulation");
+function RightSidebar() {
+  const currentIndex = useAppStore((s) => s.currentIndex);
+  const eventLog = useAppStore((s) => s.eventLog);
+  const currentEvent = eventLog?.events[currentIndex] ?? null;
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Tab Bar */}
-      <nav
-        className="flex flex-shrink-0 border-b border-zinc-200 dark:border-zinc-800"
-        role="tablist"
-        aria-label="Central panel navigation"
-      >
-        {CENTRAL_TABS.map((tab) => (
+    <aside className="flex w-[250px] shrink-0 flex-col gap-3 border-l border-[var(--border-color)] bg-[var(--bg-primary)] p-3 overflow-y-auto">
+      {/* Simulation Log */}
+      <SimulationLog />
+
+      {/* Hardware Specs */}
+      <HardwareSpecs />
+
+      {/* Thread Inspector */}
+      <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden">
+        <div className="border-b border-[var(--border-color)] px-3 py-2">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            Thread Inspector
+          </span>
+        </div>
+        <div className="p-3">
+          {currentEvent ? (
+            <div className="flex flex-col gap-2 font-mono text-[11px]">
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Event Type</span>
+                <span className="text-[var(--accent-cyan)]">{currentEvent.type}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Component</span>
+                <span className="text-[var(--text-primary)]">{currentEvent.componentId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Cycle</span>
+                <span className="text-[var(--text-primary)]">{currentEvent.cycle}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Event ID</span>
+                <span className="text-[var(--text-primary)]">#{currentEvent.id}</span>
+              </div>
+            </div>
+          ) : (
+            <p className="font-mono text-[11px] text-[var(--text-muted)] italic">
+              No active thread selected
+            </p>
+          )}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+// --- Bottom Timeline Bar Component ---
+
+function TimelineBar() {
+  const currentIndex = useAppStore((s) => s.currentIndex);
+  const totalEvents = useAppStore((s) => s.totalEvents);
+  const eventLog = useAppStore((s) => s.eventLog);
+  const speed = useAppStore((s) => s.speed);
+  const setSpeed = useAppStore((s) => s.setSpeed);
+  const stepForward = useAppStore((s) => s.stepForward);
+  const stepBackward = useAppStore((s) => s.stepBackward);
+  const play = useAppStore((s) => s.play);
+  const pause = useAppStore((s) => s.pause);
+  const status = useAppStore((s) => s.status);
+  const jumpTo = useAppStore((s) => s.jumpTo);
+
+  const isPlaying = status === "playing";
+  const speeds = [0.25, 0.5, 1, 2, 4] as const;
+
+  // Generate event dots for the timeline (max 40 visible)
+  const maxDots = 40;
+  const events = eventLog?.events ?? [];
+  const step = Math.max(1, Math.floor(events.length / maxDots));
+  const visibleEvents = events.filter((_, idx) => idx % step === 0).slice(0, maxDots);
+
+  return (
+    <footer className="flex items-center gap-4 border-t border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-2">
+      {/* Transport controls */}
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={stepBackward}
+          className="rounded bg-[var(--bg-elevated)] px-2 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80"
+          aria-label="Step backward"
+        >
+          ◀◀
+        </button>
+        <button
+          type="button"
+          onClick={isPlaying ? pause : play}
+          className="rounded bg-[var(--accent-green)]/20 px-2.5 py-1 font-mono text-[11px] text-[var(--accent-green)] hover:bg-[var(--accent-green)]/30"
+          aria-label={isPlaying ? "Pause" : "Play"}
+        >
+          {isPlaying ? "⏸" : "▶"}
+        </button>
+        <button
+          type="button"
+          onClick={stepForward}
+          className="rounded bg-[var(--bg-elevated)] px-2 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80"
+          aria-label="Step forward"
+        >
+          ▶▶
+        </button>
+      </div>
+
+      {/* Speed selector */}
+      <div className="flex items-center gap-1">
+        {speeds.map((s) => (
           <button
-            key={tab.id}
+            key={s}
             type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            aria-controls={`tabpanel-${tab.id}`}
-            id={`tab-${tab.id}`}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-              activeTab === tab.id
-                ? "border-b-2 border-primary text-primary"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            onClick={() => setSpeed(s)}
+            className={`rounded px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
+              speed === s
+                ? "bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
             }`}
           >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
-
-      {/* Tab Panel */}
-      <div
-        className="flex-1 min-h-0 overflow-hidden"
-        role="tabpanel"
-        id={`tabpanel-${activeTab}`}
-        aria-labelledby={`tab-${activeTab}`}
-      >
-        {activeTab === "simulation" && <SimulationTabContent />}
-        {activeTab === "architecture" && <ArchitectureTabContent />}
-        {activeTab === "roofline" && <RooflineTabContent />}
-        {activeTab === "learn" && <LearnTabContent />}
-      </div>
-    </div>
-  );
-}
-
-// --- Mode definitions for Inspector panel ---
-
-type InspectorMode = "normal" | "event-explanation" | "performance-investigation";
-
-const INSPECTOR_MODES: { id: InspectorMode; label: string }[] = [
-  { id: "normal", label: "Normal" },
-  { id: "event-explanation", label: "What Happened?" },
-  { id: "performance-investigation", label: "Why Slow?" },
-];
-
-/**
- * Inspector content with mode toggle toolbar.
- * Shows InspectorPanel in normal mode, or overlays EventExplanation/PerformanceInvestigation modes.
- */
-function InspectorContent() {
-  const activeMode = useAppStore((s) => s.activeMode);
-  const setMode = useAppStore((s) => s.setMode);
-
-  const handleModeChange = useCallback(
-    (mode: InspectorMode) => {
-      // Map to AppMode type ('simulation' maps to 'normal' in our UI)
-      if (mode === "normal") {
-        setMode("simulation");
-      } else {
-        setMode(mode);
-      }
-    },
-    [setMode]
-  );
-
-  // Map store activeMode to our local InspectorMode
-  const currentMode: InspectorMode =
-    activeMode === "simulation" ? "normal" : activeMode;
-
-  return (
-    <div className="flex h-full flex-col">
-      {/* Mode Toggle Bar */}
-      <div
-        className="flex flex-shrink-0 gap-1 border-b border-zinc-200 p-2 dark:border-zinc-800"
-        role="toolbar"
-        aria-label="Inspector mode selector"
-      >
-        {INSPECTOR_MODES.map((mode) => (
-          <button
-            key={mode.id}
-            type="button"
-            onClick={() => handleModeChange(mode.id)}
-            aria-pressed={currentMode === mode.id}
-            className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              currentMode === mode.id
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
-          >
-            {mode.label}
+            {s}x
           </button>
         ))}
       </div>
 
-      {/* Mode Content */}
-      <div className="flex-1 min-h-0 overflow-hidden">
-        {currentMode === "normal" && <InspectorPanel />}
-        {currentMode === "event-explanation" && <EventExplanationMode />}
-        {currentMode === "performance-investigation" && <PerformanceInvestigationMode />}
+      {/* Timeline dots */}
+      <div className="flex flex-1 items-center gap-0.5 overflow-hidden">
+        {visibleEvents.length > 0 ? (
+          visibleEvents.map((event, idx) => (
+            <button
+              key={event.id}
+              type="button"
+              onClick={() => jumpTo(idx * step)}
+              className="h-2.5 w-2.5 shrink-0 rounded-full transition-transform hover:scale-150"
+              style={{ backgroundColor: getEventDotColor(event.type) }}
+              aria-label={`Jump to event ${idx * step + 1}`}
+            />
+          ))
+        ) : (
+          // Placeholder dots
+          Array.from({ length: 20 }, (_, i) => (
+            <span
+              key={i}
+              className="h-2 w-2 shrink-0 rounded-full bg-[var(--bg-elevated)]"
+            />
+          ))
+        )}
       </div>
-    </div>
+
+      {/* Event counter */}
+      <div className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
+        Event {totalEvents > 0 ? `${currentIndex + 1}/${totalEvents}` : "0/0"}
+      </div>
+    </footer>
   );
 }
 
-/**
- * Timeline area combining the event timeline and playback controls.
- */
-function TimelineContent() {
+// --- Main Content Area ---
+
+function MainContent() {
   return (
-    <div className="flex h-full flex-col gap-2">
-      <PlaybackControls />
-      <div className="flex-1 min-h-0 overflow-hidden">
-        <TimelinePanel />
+    <main className="flex flex-1 flex-col gap-4 overflow-y-auto bg-[var(--bg-secondary)] p-4">
+      {/* GPU Chip Diagram */}
+      <div className="w-full aspect-[5/3] min-h-[300px] max-h-[450px] rounded-lg border border-[var(--border-color)] overflow-hidden">
+        <GPUComponentRenderer />
       </div>
-    </div>
+
+      {/* Metric Cards */}
+      <MetricCards />
+
+      {/* Kernel Code Panel */}
+      <KernelCodePanel />
+    </main>
   );
 }
+
+// --- AppShell Export ---
 
 export function AppShell() {
+  const initSimulation = useAppStore((s) => s.initSimulation);
+  const runSimulation = useAppStore((s) => s.runSimulation);
+  const simulationStatus = useAppStore((s) => s.simulationStatus);
+  const status = useAppStore((s) => s.status);
+  const speed = useAppStore((s) => s.speed);
+  const isAtEnd = useAppStore((s) => s.isAtEnd);
+
+  const hasInitialized = useRef(false);
+
+  // Auto-start simulation on mount with default vectorAdd config
+  useEffect(() => {
+    if (hasInitialized.current) return;
+    if (simulationStatus === "idle") {
+      hasInitialized.current = true;
+      const defaultConfig = {
+        kernel: VECTOR_ADDITION_KERNEL,
+        launchParams: { gridSize: 1, blockSize: 32 },
+        architectureProfile: ARCHITECTURE_PROFILES[0],
+      };
+      initSimulation(defaultConfig);
+      runSimulation();
+    }
+  }, [simulationStatus, initSimulation, runSimulation]);
+
+  // Auto-play timer: advance currentIndex when status is "playing"
+  useEffect(() => {
+    if (status !== "playing") return;
+
+    const intervalMs = 1000 / speed;
+    const timer = setInterval(() => {
+      const currentState = useAppStore.getState();
+      if (currentState.isAtEnd) {
+        currentState.pause();
+        return;
+      }
+      currentState.stepForward();
+    }, intervalMs);
+
+    return () => clearInterval(timer);
+  }, [status, speed]);
+
   return (
     <LiveRegionProvider>
-      <WorkspaceLayout
-        explorerContent={<ExplorerPanel />}
-        centralContent={<CentralContent />}
-        inspectorContent={<InspectorContent />}
-        timelineContent={<TimelineContent />}
-      />
+      <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-primary)]">
+        {/* Header */}
+        <DebuggerHeader />
+
+        {/* Body: Left Sidebar + Main + Right Sidebar */}
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+          <LeftSidebar />
+          <MainContent />
+          <RightSidebar />
+        </div>
+
+        {/* Bottom Timeline */}
+        <TimelineBar />
+      </div>
       <SimulationStatusAnnouncer />
     </LiveRegionProvider>
   );
