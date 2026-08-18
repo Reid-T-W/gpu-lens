@@ -12,11 +12,19 @@ import type { SimEventType } from "@/lib/sim/events";
 
 // Default kernel source lines
 const DEFAULT_KERNEL_LINES = [
+  "// Vector Addition Kernel - GPU Execution",
+  "// Grid: 1 block × 32 threads",
+  "",
   "__global__ void vectorAdd(float* A, float* B, float* C) {",
+  "    // Calculate global thread index",
   "    int i = blockIdx.x * blockDim.x + threadIdx.x;",
-  "    float a = A[i];",
-  "    float b = B[i];",
-  "    C[i] = a + b;",
+  "",
+  "    // Load operands from global memory",
+  "    float a = A[i];  // → LOAD: triggers L1/L2/VRAM access",
+  "    float b = B[i];  // → LOAD: memory coalescing check",
+  "",
+  "    // Compute result",
+  "    C[i] = a + b;    // → ADD + STORE: write back to global",
   "}",
 ];
 
@@ -25,21 +33,21 @@ function getActiveLineForEvent(eventType: SimEventType | null): number | null {
   if (!eventType) return null;
   switch (eventType) {
     case "instruction_issue":
-      return 1; // int i = blockIdx.x * blockDim.x + threadIdx.x;
+      return 5; // int i = blockIdx.x * blockDim.x + threadIdx.x;
     case "memory_request":
     case "cache_hit":
     case "cache_miss":
     case "cache_eviction":
-      return 2; // float a = A[i]; (first LOAD)
+      return 8; // float a = A[i];  (first LOAD)
     case "data_movement":
-      return 3; // float b = B[i]; (second LOAD)
+      return 9; // float b = B[i];  (second LOAD)
     case "warp_stall":
     case "warp_resume":
     case "warp_diverge":
     case "warp_converge":
     case "sync_barrier":
     case "bank_conflict":
-      return 4; // C[i] = a + b; (ADD + STORE)
+      return 12; // C[i] = a + b;  (ADD + STORE)
     default:
       return null;
   }
@@ -156,7 +164,7 @@ export function KernelCodePanel() {
       </div>
 
       {/* Code area */}
-      <div className="p-0 font-mono text-[13px] leading-6">
+      <div className="overflow-y-auto max-h-[200px] p-0 font-mono text-[13px] leading-6">
         {lines.map((line, idx) => {
           const isActive = activeLine === idx;
           return (

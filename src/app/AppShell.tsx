@@ -11,7 +11,7 @@
  * - Bottom bar: Timeline with playback controls and event dots
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { LiveRegionProvider, SimulationStatusAnnouncer } from "@/components/accessibility";
 import { GPUComponentRenderer } from "@/components/visualization/GPUComponentRenderer";
 import { KernelCodePanel } from "@/components/debugger/KernelCodePanel";
@@ -398,18 +398,98 @@ function TimelineBar() {
 // --- Main Content Area ---
 
 function MainContent() {
+  const [topHeight, setTopHeight] = useState(55); // percentage
+  const [bottomHeight, setBottomHeight] = useState(30); // percentage
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const handleTopDividerDrag = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = topHeight;
+
+    const onMove = (moveEvent: MouseEvent) => {
+      const container = containerRef.current;
+      if (!container) return;
+      const containerHeight = container.clientHeight;
+      const delta = ((moveEvent.clientY - startY) / containerHeight) * 100;
+      const newTop = Math.max(20, Math.min(70, startHeight + delta));
+      setTopHeight(newTop);
+    };
+
+    const onUp = () => {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
+    document.body.style.cursor = "row-resize";
+    document.body.style.userSelect = "none";
+  }, [topHeight]);
+
+  const handleBottomDividerDrag = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = bottomHeight;
+
+    const onMove = (moveEvent: MouseEvent) => {
+      const container = containerRef.current;
+      if (!container) return;
+      const containerHeight = container.clientHeight;
+      const delta = ((startY - moveEvent.clientY) / containerHeight) * 100;
+      const newBottom = Math.max(15, Math.min(60, startHeight + delta));
+      setBottomHeight(newBottom);
+    };
+
+    const onUp = () => {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
+    document.body.style.cursor = "row-resize";
+    document.body.style.userSelect = "none";
+  }, [bottomHeight]);
+
+  const middleHeight = Math.max(10, 100 - topHeight - bottomHeight - 2); // 2% for dividers
+
   return (
-    <main className="flex flex-1 flex-col gap-4 overflow-y-auto bg-[var(--bg-secondary)] p-4">
+    <main ref={containerRef} className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-secondary)] p-4">
       {/* GPU Chip Diagram */}
-      <div className="w-full aspect-[5/3] min-h-[300px] max-h-[450px] rounded-lg border border-[var(--border-color)] overflow-hidden">
+      <div className="overflow-hidden rounded-lg border border-[var(--border-color)]" style={{ height: `${topHeight}%` }}>
         <GPUComponentRenderer />
       </div>
 
+      {/* Resize divider 1 */}
+      <div
+        className="h-[6px] cursor-row-resize flex items-center justify-center shrink-0 group"
+        onMouseDown={handleTopDividerDrag}
+      >
+        <div className="w-8 h-[3px] rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
+      </div>
+
       {/* Metric Cards */}
-      <MetricCards />
+      <div className="shrink-0 overflow-hidden" style={{ height: `${middleHeight}%` }}>
+        <MetricCards />
+      </div>
+
+      {/* Resize divider 2 */}
+      <div
+        className="h-[6px] cursor-row-resize flex items-center justify-center shrink-0 group"
+        onMouseDown={handleBottomDividerDrag}
+      >
+        <div className="w-8 h-[3px] rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
+      </div>
 
       {/* Kernel Code Panel */}
-      <KernelCodePanel />
+      <div className="overflow-hidden" style={{ height: `${bottomHeight}%` }}>
+        <KernelCodePanel />
+      </div>
     </main>
   );
 }

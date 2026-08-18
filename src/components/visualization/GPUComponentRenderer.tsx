@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useAppStore } from "@/store";
 import type { SimEvent, SimEventType } from "@/lib/sim/events";
 import { explainEvent } from "@/lib/explanations/event-explainer";
@@ -688,6 +689,131 @@ export function GPUComponentRenderer() {
 
   const currentEvent = eventLog?.events[currentIndex] ?? null;
 
+  // Zoom/Pan state
+  const [viewBox, setViewBox] = useState({ x: 0, y: 0, width: 1000, height: 800 });
+  const svgRef = useRef<SVGSVGElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Pan tracking via refs (avoids re-renders during drag)
+  const isPanningRef = useRef(false);
+  const panStartRef = useRef({ x: 0, y: 0 });
+
+  // Mirror viewBox state in a ref so the native wheel listener avoids stale closures
+  const viewBoxRef = useRef(viewBox);
+  useEffect(() => { viewBoxRef.current = viewBox; }, [viewBox]);
+
+  // Native wheel listener with passive: false to reliably prevent page zoom
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const zoomFactor = e.deltaY > 0 ? 1.1 : 0.9;
+      const svg = svgRef.current;
+      if (!svg) return;
+
+      const rect = svg.getBoundingClientRect();
+      const mouseX = ((e.clientX - rect.left) / rect.width) * viewBoxRef.current.width + viewBoxRef.current.x;
+      const mouseY = ((e.clientY - rect.top) / rect.height) * viewBoxRef.current.height + viewBoxRef.current.y;
+
+      const newWidth = viewBoxRef.current.width * zoomFactor;
+      const newHeight = viewBoxRef.current.height * zoomFactor;
+
+      if (newWidth > 2000 || newWidth < 200) return;
+
+      const newX = mouseX - (mouseX - viewBoxRef.current.x) * zoomFactor;
+      const newY = mouseY - (mouseY - viewBoxRef.current.y) * zoomFactor;
+
+      setViewBox({ x: newX, y: newY, width: newWidth, height: newHeight });
+    };
+
+    container.addEventListener("wheel", handleNativeWheel, { passive: false });
+    return () => container.removeEventListener("wheel", handleNativeWheel);
+  }, []);
+
+  // Zoom in/out button handlers
+  const handleZoomIn = useCallback(() => {
+    setViewBox(prev => {
+      const factor = 0.8; // zoom in = shrink viewBox
+      const newWidth = prev.width * factor;
+      const newHeight = prev.height * factor;
+      if (newWidth < 200) return prev;
+      const cx = prev.x + prev.width / 2;
+      const cy = prev.y + prev.height / 2;
+      return {
+        x: cx - newWidth / 2,
+        y: cy - newHeight / 2,
+        width: newWidth,
+        height: newHeight,
+      };
+    });
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setViewBox(prev => {
+      const factor = 1.25; // zoom out = grow viewBox
+      const newWidth = prev.width * factor;
+      const newHeight = prev.height * factor;
+      if (newWidth > 2000) return prev;
+      const cx = prev.x + prev.width / 2;
+      const cy = prev.y + prev.height / 2;
+      return {
+        x: cx - newWidth / 2,
+        y: cy - newHeight / 2,
+        width: newWidth,
+        height: newHeight,
+      };
+    });
+  }, []);
+
+  // Pan handler (mouse drag with document-level listeners for robustness)
+  const handleMouseDown = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return; // Only left click
+    e.preventDefault();
+    isPanningRef.current = true;
+    panStartRef.current = { x: e.clientX, y: e.clientY };
+    document.body.style.cursor = "grabbing";
+    document.body.style.userSelect = "none";
+
+    const handleDocMouseMove = (moveEvent: MouseEvent) => {
+      if (!isPanningRef.current) return;
+      const svg = svgRef.current;
+      if (!svg) return;
+
+      const rect = svg.getBoundingClientRect();
+      const dx = ((moveEvent.clientX - panStartRef.current.x) / rect.width) * viewBoxRef.current.width;
+      const dy = ((moveEvent.clientY - panStartRef.current.y) / rect.height) * viewBoxRef.current.height;
+
+      setViewBox(prev => ({
+        ...prev,
+        x: prev.x - dx,
+        y: prev.y - dy,
+      }));
+      panStartRef.current = { x: moveEvent.clientX, y: moveEvent.clientY };
+    };
+
+    const handleDocMouseUp = () => {
+      isPanningRef.current = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      document.removeEventListener("mousemove", handleDocMouseMove);
+      document.removeEventListener("mouseup", handleDocMouseUp);
+    };
+
+    document.addEventListener("mousemove", handleDocMouseMove);
+    document.addEventListener("mouseup", handleDocMouseUp);
+  }, []);
+
+  // Reset zoom
+  const handleResetZoom = useCallback(() => {
+    setViewBox({ x: 0, y: 0, width: 1000, height: 800 });
+  }, []);
+
+  const isZoomed = viewBox.width !== 1000 || viewBox.x !== 0 || viewBox.y !== 0;
+
   if (!config) {
     return (
       <div
@@ -801,14 +927,17 @@ export function GPUComponentRenderer() {
   }
 
   return (
-    <svg
-      viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-      className="w-full h-full"
-      preserveAspectRatio="xMidYMid meet"
-      style={{ minHeight: "100%", minWidth: "100%" }}
-      aria-label={`GPU chip architecture diagram at ${zoomLevel} level`}
-      data-testid="gpu-renderer-svg"
-    >
+    <div ref={containerRef} className="w-full h-full relative overflow-hidden" style={{ touchAction: "none", overscrollBehavior: "contain" }}>
+      <svg
+        ref={svgRef}
+        viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
+        className="w-full h-full cursor-grab"
+        preserveAspectRatio="xMidYMid meet"
+        style={{ minHeight: "100%", minWidth: "100%" }}
+        onMouseDown={handleMouseDown}
+        aria-label={`GPU chip architecture diagram at ${zoomLevel} level`}
+        data-testid="gpu-renderer-svg"
+      >
       {/* SVG Defs */}
       <defs>
         <marker
@@ -1036,5 +1165,41 @@ export function GPUComponentRenderer() {
         </g>
       )}
     </svg>
+
+      {/* Zoom controls overlay - bottom left */}
+      <div className="absolute bottom-3 left-3 flex flex-col gap-1">
+        <button
+          type="button"
+          onClick={handleZoomIn}
+          className="flex h-7 w-7 items-center justify-center rounded bg-[#1e293b] border border-[#475569] text-[#f1f5f9] text-sm font-bold hover:bg-[#334155] transition-colors"
+          title="Zoom in"
+          aria-label="Zoom in"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          onClick={handleZoomOut}
+          className="flex h-7 w-7 items-center justify-center rounded bg-[#1e293b] border border-[#475569] text-[#f1f5f9] text-sm font-bold hover:bg-[#334155] transition-colors"
+          title="Zoom out"
+          aria-label="Zoom out"
+        >
+          −
+        </button>
+      </div>
+
+      {/* Reset zoom button - bottom right, only shown when zoomed */}
+      {isZoomed && (
+        <button
+          type="button"
+          onClick={handleResetZoom}
+          className="absolute bottom-3 right-3 rounded bg-[#1e293b] border border-[#475569] px-3 py-1.5 font-mono text-[11px] text-[#94a3b8] hover:bg-[#334155] hover:text-[#f1f5f9] transition-colors"
+          title="Reset zoom to default view"
+          aria-label="Reset zoom"
+        >
+          ⟲ Reset View
+        </button>
+      )}
+    </div>
   );
 }
