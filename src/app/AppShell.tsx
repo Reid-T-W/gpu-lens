@@ -18,6 +18,7 @@ import { KernelCodePanel } from "@/components/debugger/KernelCodePanel";
 import { MetricCards } from "@/components/debugger/MetricCards";
 import { SimulationLog } from "@/components/debugger/SimulationLog";
 import { HardwareSpecs } from "@/components/debugger/HardwareSpecs";
+import { MemoryMapView } from "@/components/debugger/MemoryMapView";
 import { useAppStore } from "@/store";
 import { VECTOR_ADDITION_KERNEL } from "@/lib/sim/kernels";
 import { ARCHITECTURE_PROFILES } from "@/lib/sim/profiles";
@@ -135,8 +136,7 @@ function DebuggerHeader() {
 
 // --- Left Sidebar Component ---
 
-function LeftSidebar() {
-  const [activeNav, setActiveNav] = useState<NavItem>("core-inspector");
+function LeftSidebar({ activeNav, setActiveNav }: { activeNav: NavItem; setActiveNav: (nav: NavItem) => void }) {
   const speed = useAppStore((s) => s.speed);
   const status = useAppStore((s) => s.status);
   const currentIndex = useAppStore((s) => s.currentIndex);
@@ -397,7 +397,7 @@ function TimelineBar() {
 
 // --- Main Content Area ---
 
-function MainContent() {
+function MainContent({ activeNav }: { activeNav: NavItem }) {
   const [topHeight, setTopHeight] = useState(55); // percentage
   const [bottomHeight, setBottomHeight] = useState(30); // percentage
   const containerRef = useRef<HTMLDivElement>(null);
@@ -458,6 +458,16 @@ function MainContent() {
 
   const middleHeight = Math.max(10, 100 - topHeight - bottomHeight - 2); // 2% for dividers
 
+  // If memory-map is active, render the MemoryMapView instead of the default content
+  if (activeNav === "memory-map") {
+    return (
+      <main className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-secondary)]">
+        <MemoryMapView />
+      </main>
+    );
+  }
+
+  // Default: GPU chip diagram + metrics + kernel code (existing content)
   return (
     <main ref={containerRef} className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-secondary)] p-4">
       {/* GPU Chip Diagram */}
@@ -497,6 +507,7 @@ function MainContent() {
 // --- AppShell Export ---
 
 export function AppShell() {
+  const [activeNav, setActiveNav] = useState<NavItem>("core-inspector");
   const initSimulation = useAppStore((s) => s.initSimulation);
   const runSimulation = useAppStore((s) => s.runSimulation);
   const simulationStatus = useAppStore((s) => s.simulationStatus);
@@ -546,8 +557,8 @@ export function AppShell() {
 
         {/* Body: Left Sidebar + Main + Right Sidebar */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
-          <LeftSidebar />
-          <MainContent />
+          <LeftSidebar activeNav={activeNav} setActiveNav={setActiveNav} />
+          <MainContent activeNav={activeNav} />
           <RightSidebar />
         </div>
 
