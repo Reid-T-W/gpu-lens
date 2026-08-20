@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useAppStore } from "@/store";
 import type { SimEvent, SimEventType } from "@/lib/sim/events";
 import { explainEvent } from "@/lib/explanations/event-explainer";
+import { ThreadDetailModal } from "@/components/debugger/ThreadDetailModal";
 
 /**
  * GPUComponentRenderer — Full chip architecture diagram.
@@ -173,6 +174,7 @@ interface SMProps {
   readonly highlightColor: string | null;
   readonly activeWarpId: number | null;
   readonly currentEvent: SimEvent | null;
+  readonly onThreadClick?: (threadId: number) => void;
 }
 
 function SMComponent({
@@ -186,6 +188,7 @@ function SMComponent({
   highlightColor,
   activeWarpId,
   currentEvent,
+  onThreadClick,
 }: SMProps) {
   const padding = 8;
   const innerWidth = width - padding * 2;
@@ -354,6 +357,11 @@ function SMComponent({
                 r={dotSize / 2}
                 fill={threadColor}
                 opacity={0.9}
+                className="cursor-pointer hover:opacity-100"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onThreadClick?.(tIdx);
+                }}
               />
             );
           })}
@@ -694,6 +702,14 @@ export function GPUComponentRenderer() {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Thread detail modal state
+  const [selectedThread, setSelectedThread] = useState<{
+    threadId: number;
+    warpId: number;
+    blockId: number;
+    smId: number;
+  } | null>(null);
+
   // Pan tracking via refs (avoids re-renders during drag)
   const isPanningRef = useRef(false);
   const panStartRef = useRef({ x: 0, y: 0 });
@@ -1010,6 +1026,12 @@ export function GPUComponentRenderer() {
             highlightColor={highlighted ? highlightColor : null}
             activeWarpId={activeWarp}
             currentEvent={highlighted ? currentEvent : null}
+            onThreadClick={(threadId) => setSelectedThread({
+              threadId,
+              warpId: activeWarp ?? 0,
+              blockId: parsed?.blockId ?? 0,
+              smId: i,
+            })}
           />
         );
       })}
@@ -1199,6 +1221,18 @@ export function GPUComponentRenderer() {
         >
           ⟲ Reset View
         </button>
+      )}
+
+      {/* Thread Detail Modal */}
+      {selectedThread && (
+        <ThreadDetailModal
+          threadId={selectedThread.threadId}
+          warpId={selectedThread.warpId}
+          blockId={selectedThread.blockId}
+          smId={selectedThread.smId}
+          isOpen={true}
+          onClose={() => setSelectedThread(null)}
+        />
       )}
     </div>
   );
