@@ -19,6 +19,7 @@ import { MetricCards } from "@/components/debugger/MetricCards";
 import { SimulationLog } from "@/components/debugger/SimulationLog";
 import { HardwareSpecs } from "@/components/debugger/HardwareSpecs";
 import { MemoryMapView } from "@/components/debugger/MemoryMapView";
+import { AIAssistantPanel } from "@/components/debugger/AIAssistantPanel";
 import { useAppStore } from "@/store";
 import { VECTOR_ADDITION_KERNEL } from "@/lib/sim/kernels";
 import { ARCHITECTURE_PROFILES } from "@/lib/sim/profiles";
@@ -241,52 +242,64 @@ function LeftSidebar({ activeNav, setActiveNav }: { activeNav: NavItem; setActiv
 // --- Right Sidebar Component ---
 
 function RightSidebar() {
+  const [aiMaximized, setAiMaximized] = useState(false);
   const currentIndex = useAppStore((s) => s.currentIndex);
   const eventLog = useAppStore((s) => s.eventLog);
   const currentEvent = eventLog?.events[currentIndex] ?? null;
 
   return (
     <aside className="flex w-[250px] shrink-0 flex-col gap-3 border-l border-[var(--border-color)] bg-[var(--bg-primary)] p-3 overflow-y-auto">
-      {/* Simulation Log */}
-      <SimulationLog />
+      {/* AI Assistant */}
+      <AIAssistantPanel
+        isMaximized={aiMaximized}
+        onToggleMaximize={() => setAiMaximized((prev) => !prev)}
+      />
 
-      {/* Hardware Specs */}
-      <HardwareSpecs />
+      {/* Only show other panels when AI is not maximized */}
+      {!aiMaximized && (
+        <>
+          {/* Simulation Log */}
+          <SimulationLog />
 
-      {/* Thread Inspector */}
-      <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden">
-        <div className="border-b border-[var(--border-color)] px-3 py-2">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            Thread Inspector
-          </span>
-        </div>
-        <div className="p-3">
-          {currentEvent ? (
-            <div className="flex flex-col gap-2 font-mono text-[11px]">
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Event Type</span>
-                <span className="text-[var(--accent-cyan)]">{currentEvent.type}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Component</span>
-                <span className="text-[var(--text-primary)]">{currentEvent.componentId}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Cycle</span>
-                <span className="text-[var(--text-primary)]">{currentEvent.cycle}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Event ID</span>
-                <span className="text-[var(--text-primary)]">#{currentEvent.id}</span>
-              </div>
+          {/* Hardware Specs */}
+          <HardwareSpecs />
+
+          {/* Thread Inspector */}
+          <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden">
+            <div className="border-b border-[var(--border-color)] px-3 py-2">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                Thread Inspector
+              </span>
             </div>
-          ) : (
-            <p className="font-mono text-[11px] text-[var(--text-muted)] italic">
-              No active thread selected
-            </p>
-          )}
-        </div>
-      </div>
+            <div className="p-3">
+              {currentEvent ? (
+                <div className="flex flex-col gap-2 font-mono text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">Event Type</span>
+                    <span className="text-[var(--accent-cyan)]">{currentEvent.type}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">Component</span>
+                    <span className="text-[var(--text-primary)]">{currentEvent.componentId}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">Cycle</span>
+                    <span className="text-[var(--text-primary)]">{currentEvent.cycle}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">Event ID</span>
+                    <span className="text-[var(--text-primary)]">#{currentEvent.id}</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="font-mono text-[11px] text-[var(--text-muted)] italic">
+                  No active thread selected
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </aside>
   );
 }
