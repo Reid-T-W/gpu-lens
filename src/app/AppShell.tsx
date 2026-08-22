@@ -15,7 +15,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { LiveRegionProvider, SimulationStatusAnnouncer } from "@/components/accessibility";
 import { GPUComponentRenderer } from "@/components/visualization/GPUComponentRenderer";
 import { KernelCodePanel } from "@/components/debugger/KernelCodePanel";
-import { MetricCards } from "@/components/debugger/MetricCards";
 import { SimulationLog } from "@/components/debugger/SimulationLog";
 import { HardwareSpecs } from "@/components/debugger/HardwareSpecs";
 import { MemoryMapView } from "@/components/debugger/MemoryMapView";
@@ -26,13 +25,11 @@ import { ARCHITECTURE_PROFILES } from "@/lib/sim/profiles";
 
 // --- Navigation items ---
 
-type NavItem = "core-inspector" | "memory-map" | "profiler" | "console";
+type NavItem = "core-inspector" | "memory-map";
 
 const NAV_ITEMS: { id: NavItem; label: string; icon: string }[] = [
   { id: "core-inspector", label: "Core Inspector", icon: "⚡" },
   { id: "memory-map", label: "Memory Map", icon: "🗺" },
-  { id: "profiler", label: "Profiler", icon: "📊" },
-  { id: "console", label: "Console", icon: "⌨" },
 ];
 
 // --- Legend items ---
@@ -242,64 +239,169 @@ function LeftSidebar({ activeNav, setActiveNav }: { activeNav: NavItem; setActiv
 // --- Right Sidebar Component ---
 
 function RightSidebar() {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(250);
   const [aiMaximized, setAiMaximized] = useState(false);
+  const [logExpanded, setLogExpanded] = useState(false);
+  const [specsExpanded, setSpecsExpanded] = useState(false);
+  const [inspectorExpanded, setInspectorExpanded] = useState(false);
   const currentIndex = useAppStore((s) => s.currentIndex);
   const eventLog = useAppStore((s) => s.eventLog);
   const currentEvent = eventLog?.events[currentIndex] ?? null;
 
+  const handleWidthDrag = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = sidebarWidth;
+
+    const onMove = (moveEvent: MouseEvent) => {
+      // Dragging left = wider, dragging right = narrower
+      const delta = startX - moveEvent.clientX;
+      const newWidth = Math.max(200, Math.min(500, startWidth + delta));
+      setSidebarWidth(newWidth);
+    };
+
+    const onUp = () => {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  }, [sidebarWidth]);
+
+  if (isCollapsed) {
+    return (
+      <aside className="flex w-[32px] shrink-0 flex-col items-center border-l border-[var(--border-color)] bg-[var(--bg-primary)] py-3">
+        <button
+          type="button"
+          onClick={() => setIsCollapsed(false)}
+          className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors text-sm"
+          title="Expand panel"
+          aria-label="Expand right panel"
+        >
+          ◀
+        </button>
+      </aside>
+    );
+  }
+
   return (
-    <aside className="flex w-[250px] shrink-0 flex-col gap-3 border-l border-[var(--border-color)] bg-[var(--bg-primary)] p-3 overflow-y-auto">
-      {/* AI Assistant */}
-      <AIAssistantPanel
-        isMaximized={aiMaximized}
-        onToggleMaximize={() => setAiMaximized((prev) => !prev)}
-      />
+    <aside className="flex shrink-0 flex-row" style={{ width: sidebarWidth }}>
+      {/* Resize handle (left edge) */}
+      <div
+        className="w-[5px] cursor-col-resize flex items-center justify-center shrink-0 group hover:bg-[var(--accent-blue)]/10"
+        onMouseDown={handleWidthDrag}
+      >
+        <div className="w-[2px] h-8 rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
+      </div>
 
-      {/* Only show other panels when AI is not maximized */}
-      {!aiMaximized && (
-        <>
-          {/* Simulation Log */}
-          <SimulationLog />
+      {/* Sidebar content */}
+      <div className="flex flex-1 flex-col gap-3 border-l border-[var(--border-color)] bg-[var(--bg-primary)] p-3 overflow-y-auto">
+        {/* Collapse button */}
+        <button
+          type="button"
+          onClick={() => setIsCollapsed(true)}
+          className="self-end text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors text-[11px] font-mono"
+          title="Collapse panel"
+          aria-label="Collapse right panel"
+        >
+          ▶ Hide
+        </button>
 
-          {/* Hardware Specs */}
-          <HardwareSpecs />
+        {/* AI Assistant */}
+        <AIAssistantPanel
+          isMaximized={aiMaximized}
+          onToggleMaximize={() => setAiMaximized((prev) => !prev)}
+        />
 
-          {/* Thread Inspector */}
-          <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden">
-            <div className="border-b border-[var(--border-color)] px-3 py-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                Thread Inspector
-              </span>
+        {/* Only show other panels when AI is not maximized */}
+        {!aiMaximized && (
+          <>
+            {/* Simulation Log — collapsed by default */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setLogExpanded(prev => !prev)}
+                className="flex w-full items-center justify-between rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 hover:bg-[var(--bg-elevated)]/30 transition-colors"
+              >
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Simulation Log
+                </span>
+                <span className="text-[var(--text-muted)] text-[11px]">
+                  {logExpanded ? "▾" : "▸"}
+                </span>
+              </button>
+              {logExpanded && <SimulationLog />}
             </div>
-            <div className="p-3">
-              {currentEvent ? (
-                <div className="flex flex-col gap-2 font-mono text-[11px]">
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-muted)]">Event Type</span>
-                    <span className="text-[var(--accent-cyan)]">{currentEvent.type}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-muted)]">Component</span>
-                    <span className="text-[var(--text-primary)]">{currentEvent.componentId}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-muted)]">Cycle</span>
-                    <span className="text-[var(--text-primary)]">{currentEvent.cycle}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-muted)]">Event ID</span>
-                    <span className="text-[var(--text-primary)]">#{currentEvent.id}</span>
-                  </div>
+
+            {/* Hardware Specs — collapsed by default */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setSpecsExpanded(prev => !prev)}
+                className="flex w-full items-center justify-between rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 hover:bg-[var(--bg-elevated)]/30 transition-colors"
+              >
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Hardware Specs
+                </span>
+                <span className="text-[var(--text-muted)] text-[11px]">
+                  {specsExpanded ? "▾" : "▸"}
+                </span>
+              </button>
+              {specsExpanded && <HardwareSpecs />}
+            </div>
+
+            {/* Thread Inspector — collapsed by default */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setInspectorExpanded(prev => !prev)}
+                className="flex w-full items-center justify-between rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 hover:bg-[var(--bg-elevated)]/30 transition-colors"
+              >
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Thread Inspector
+                </span>
+                <span className="text-[var(--text-muted)] text-[11px]">
+                  {inspectorExpanded ? "▾" : "▸"}
+                </span>
+              </button>
+              {inspectorExpanded && (
+                <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] p-3">
+                  {currentEvent ? (
+                    <div className="flex flex-col gap-2 font-mono text-[11px]">
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-muted)]">Event Type</span>
+                        <span className="text-[var(--accent-cyan)]">{currentEvent.type}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-muted)]">Component</span>
+                        <span className="text-[var(--text-primary)]">{currentEvent.componentId}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-muted)]">Cycle</span>
+                        <span className="text-[var(--text-primary)]">{currentEvent.cycle}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-muted)]">Event ID</span>
+                        <span className="text-[var(--text-primary)]">#{currentEvent.id}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="font-mono text-[11px] text-[var(--text-muted)] italic">
+                      No active thread selected
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <p className="font-mono text-[11px] text-[var(--text-muted)] italic">
-                  No active thread selected
-                </p>
               )}
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </aside>
   );
 }
@@ -411,22 +513,21 @@ function TimelineBar() {
 // --- Main Content Area ---
 
 function MainContent({ activeNav }: { activeNav: NavItem }) {
-  const [topHeight, setTopHeight] = useState(55); // percentage
-  const [bottomHeight, setBottomHeight] = useState(30); // percentage
+  const [leftWidth, setLeftWidth] = useState(70); // percentage for GPU diagram
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const handleTopDividerDrag = useCallback((e: React.MouseEvent) => {
+  const handleDividerDrag = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
-    const startY = e.clientY;
-    const startHeight = topHeight;
+    const startX = e.clientX;
+    const startWidth = leftWidth;
 
     const onMove = (moveEvent: MouseEvent) => {
       const container = containerRef.current;
       if (!container) return;
-      const containerHeight = container.clientHeight;
-      const delta = ((moveEvent.clientY - startY) / containerHeight) * 100;
-      const newTop = Math.max(20, Math.min(70, startHeight + delta));
-      setTopHeight(newTop);
+      const containerWidth = container.clientWidth;
+      const delta = ((moveEvent.clientX - startX) / containerWidth) * 100;
+      const newLeft = Math.max(30, Math.min(85, startWidth + delta));
+      setLeftWidth(newLeft);
     };
 
     const onUp = () => {
@@ -438,38 +539,9 @@ function MainContent({ activeNav }: { activeNav: NavItem }) {
 
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onUp);
-    document.body.style.cursor = "row-resize";
+    document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
-  }, [topHeight]);
-
-  const handleBottomDividerDrag = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    const startY = e.clientY;
-    const startHeight = bottomHeight;
-
-    const onMove = (moveEvent: MouseEvent) => {
-      const container = containerRef.current;
-      if (!container) return;
-      const containerHeight = container.clientHeight;
-      const delta = ((startY - moveEvent.clientY) / containerHeight) * 100;
-      const newBottom = Math.max(15, Math.min(60, startHeight + delta));
-      setBottomHeight(newBottom);
-    };
-
-    const onUp = () => {
-      document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-
-    document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseup", onUp);
-    document.body.style.cursor = "row-resize";
-    document.body.style.userSelect = "none";
-  }, [bottomHeight]);
-
-  const middleHeight = Math.max(10, 100 - topHeight - bottomHeight - 2); // 2% for dividers
+  }, [leftWidth]);
 
   // If memory-map is active, render the MemoryMapView instead of the default content
   if (activeNav === "memory-map") {
@@ -480,37 +552,24 @@ function MainContent({ activeNav }: { activeNav: NavItem }) {
     );
   }
 
-  // Default: GPU chip diagram + metrics + kernel code (existing content)
+  // Default: GPU chip diagram (left) + kernel code (right) — side by side
   return (
-    <main ref={containerRef} className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-secondary)] p-4">
-      {/* GPU Chip Diagram */}
-      <div className="overflow-hidden rounded-lg border border-[var(--border-color)]" style={{ height: `${topHeight}%` }}>
+    <main ref={containerRef} className="flex flex-1 flex-row overflow-hidden bg-[var(--bg-secondary)] p-4 gap-0">
+      {/* GPU Chip Diagram (left, larger) */}
+      <div className="overflow-hidden rounded-lg border border-[var(--border-color)]" style={{ width: `${leftWidth}%` }}>
         <GPUComponentRenderer />
       </div>
 
-      {/* Resize divider 1 */}
+      {/* Vertical resize divider */}
       <div
-        className="h-[6px] cursor-row-resize flex items-center justify-center shrink-0 group"
-        onMouseDown={handleTopDividerDrag}
+        className="w-[6px] cursor-col-resize flex items-center justify-center shrink-0 group"
+        onMouseDown={handleDividerDrag}
       >
-        <div className="w-8 h-[3px] rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
+        <div className="h-8 w-[3px] rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
       </div>
 
-      {/* Metric Cards */}
-      <div className="shrink-0 overflow-hidden" style={{ height: `${middleHeight}%` }}>
-        <MetricCards />
-      </div>
-
-      {/* Resize divider 2 */}
-      <div
-        className="h-[6px] cursor-row-resize flex items-center justify-center shrink-0 group"
-        onMouseDown={handleBottomDividerDrag}
-      >
-        <div className="w-8 h-[3px] rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
-      </div>
-
-      {/* Kernel Code Panel */}
-      <div className="overflow-hidden" style={{ height: `${bottomHeight}%` }}>
+      {/* Kernel Code Panel (right, smaller) */}
+      <div className="flex-1 overflow-hidden rounded-lg border border-[var(--border-color)]">
         <KernelCodePanel />
       </div>
     </main>

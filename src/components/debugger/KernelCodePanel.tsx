@@ -152,7 +152,7 @@ export function KernelCodePanel() {
   const lines = DEFAULT_KERNEL_LINES;
 
   return (
-    <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden">
+    <div className="h-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[var(--border-color)] px-4 py-2">
         <span className="font-mono text-xs text-[var(--text-secondary)]">
@@ -164,7 +164,7 @@ export function KernelCodePanel() {
       </div>
 
       {/* Code area */}
-      <div className="overflow-y-auto max-h-[200px] p-0 font-mono text-[13px] leading-6">
+      <div className="flex-1 overflow-y-auto p-0 font-mono text-[13px] leading-6">
         {lines.map((line, idx) => {
           const isActive = activeLine === idx;
           return (

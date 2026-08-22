@@ -75,7 +75,7 @@ export function AIAssistantPanel({ isMaximized = false, onToggleMaximize }: AIAs
   }, [question, level]);
 
   return (
-    <div className={`rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden flex flex-col ${isMaximized ? "flex-1" : ""}`}>
+    <div className={`rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden flex flex-col ${isMaximized ? "flex-1" : "min-h-[220px]"}`}>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[var(--border-color)] px-3 py-2">
         <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
