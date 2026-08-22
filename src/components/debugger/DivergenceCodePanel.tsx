@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { useAppStore } from "@/store";
 import type { SimEvent } from "@/lib/sim/events";
 import type { Instruction } from "@/lib/sim/types";
+import { NoteWithHover } from "@/components/debugger/NoteWithHover";
 
 /**
  * DivergenceCodePanel — Correct warp divergence simulator.
@@ -529,15 +530,10 @@ export function DivergenceCodePanel() {
 
       {/* Trace Summary (bottom) */}
       <div className="border-t border-[var(--border-color)] px-4 py-2 bg-[var(--bg-primary)] shrink-0">
-        <p className="font-mono text-[9px] text-[var(--text-muted)] leading-relaxed">
-          <strong className="text-[var(--text-secondary)]">
-            Divergence Model:
-          </strong>{" "}
-          execution_time = max(memory_time, compute_time) does not apply here.
-          Divergence causes <em>serialization</em>: both paths execute
-          sequentially with masked lanes. 32 instruction slots are consumed per
-          path, but only 16 produce useful work → 50% SIMD efficiency.
-        </p>
+        <NoteWithHover
+          label="SIMD Divergence Cost:"
+          text="When a warp encounters a divergent branch, both paths execute serially on the same hardware. Each issued instruction occupies all 32 SIMD lanes, but only 16 are active — the other 16 are masked off and produce no useful work. With 3 instructions per path (LOAD, ALU, STORE), 6 instruction slots total are consumed where a non-divergent warp would need only 3. Effective SIMD utilization drops to 50%. The warp reconverges at the join point and all 32 lanes resume execution together at __syncthreads()."
+        />
       </div>
     </div>
   );

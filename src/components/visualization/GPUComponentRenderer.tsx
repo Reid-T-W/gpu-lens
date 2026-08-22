@@ -217,7 +217,20 @@ function SMComponent({
         threadColor = COLORS.completed;
         break;
       case "instruction_issue":
-        threadColor = "#60a5fa"; // brighter blue
+        threadColor = "#4ade80"; // green — matches "Instruction" legend
+        break;
+      case "cache_hit":
+        threadColor = "#60a5fa"; // blue — matches "Cache Hit" legend
+        break;
+      case "cache_miss":
+      case "cache_eviction":
+        threadColor = "#f87171"; // red — matches "Cache Miss" legend
+        break;
+      case "memory_request":
+        threadColor = "#38bdf8"; // sky-400 — memory request issued
+        break;
+      case "data_movement":
+        threadColor = "#22d3ee"; // cyan — data moving between hierarchy levels
         break;
       default:
         threadColor = COLORS.active;
@@ -728,6 +741,39 @@ function DataMovementArrow({ x1, y1, x2, y2, color }: DataArrowProps) {
   );
 }
 
+// --- Event Info Overlay (HTML hover-to-expand) ---
+
+function EventInfoOverlay({ eventIndex, explanation }: { eventIndex: number; explanation: string }) {
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <div
+      className="absolute bottom-3 left-3 right-14 z-10"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      data-testid="event-info-bar"
+    >
+      {/* Expanded hover panel */}
+      {hovered && (
+        <div className="absolute bottom-full left-0 right-0 mb-2 rounded-lg border border-[#475569] bg-[#1e293b] p-4 shadow-xl shadow-black/50 z-20">
+          <p className="font-mono text-sm text-[#f1f5f9] leading-relaxed">
+            <span className="text-[#22d3ee] font-semibold">Event {eventIndex}:</span>{" "}
+            {explanation}
+          </p>
+        </div>
+      )}
+
+      {/* Compact default bar */}
+      <div className="rounded-md bg-[#1f2937]/90 border border-[#475569]/50 px-3 py-1.5 cursor-default">
+        <p className="font-mono text-[11px] text-[#f9fafb] truncate">
+          <span className="text-[#22d3ee]">Event {eventIndex}:</span>{" "}
+          {explanation}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // --- Main GPUComponentRenderer ---
 
 export function GPUComponentRenderer() {
@@ -1204,34 +1250,18 @@ export function GPUComponentRenderer() {
           color={COLORS.highlightDataMovement}
         />
       )}
-
-      {/* Event info bar at the bottom */}
-      {currentEvent && (
-        <g data-testid="event-info-bar">
-          <rect
-            x={10}
-            y={svgHeight - 40}
-            width={svgWidth - 20}
-            height={32}
-            rx={6}
-            fill="#1f2937"
-            opacity={0.9}
-          />
-          <text
-            x={20}
-            y={svgHeight - 20}
-            fill="#f9fafb"
-            fontSize={11}
-            fontWeight={500}
-          >
-            Event {currentIndex + 1}: {explainEvent(currentEvent)}
-          </text>
-        </g>
-      )}
     </svg>
 
-      {/* Zoom controls overlay - bottom left */}
-      <div className="absolute bottom-3 left-3 flex flex-col gap-1">
+      {/* Event info overlay — HTML for hover behavior */}
+      {currentEvent && (
+        <EventInfoOverlay
+          eventIndex={currentIndex + 1}
+          explanation={explainEvent(currentEvent)}
+        />
+      )}
+
+      {/* Zoom controls overlay - bottom right */}
+      <div className="absolute bottom-3 right-3 flex flex-col gap-1">
         <button
           type="button"
           onClick={handleZoomIn}
@@ -1250,20 +1280,19 @@ export function GPUComponentRenderer() {
         >
           −
         </button>
+        {/* Reset zoom button - only shown when zoomed */}
+        {isZoomed && (
+          <button
+            type="button"
+            onClick={handleResetZoom}
+            className="flex h-7 w-7 items-center justify-center rounded bg-[#1e293b] border border-[#475569] font-mono text-[9px] text-[#94a3b8] hover:bg-[#334155] hover:text-[#f1f5f9] transition-colors"
+            title="Reset zoom to default view"
+            aria-label="Reset zoom"
+          >
+            ⟲
+          </button>
+        )}
       </div>
-
-      {/* Reset zoom button - bottom right, only shown when zoomed */}
-      {isZoomed && (
-        <button
-          type="button"
-          onClick={handleResetZoom}
-          className="absolute bottom-3 right-3 rounded bg-[#1e293b] border border-[#475569] px-3 py-1.5 font-mono text-[11px] text-[#94a3b8] hover:bg-[#334155] hover:text-[#f1f5f9] transition-colors"
-          title="Reset zoom to default view"
-          aria-label="Reset zoom"
-        >
-          ⟲ Reset View
-        </button>
-      )}
 
       {/* Thread Detail Modal */}
       {selectedThread && (

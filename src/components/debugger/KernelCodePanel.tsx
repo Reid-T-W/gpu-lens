@@ -2,6 +2,7 @@
 
 import { useAppStore } from "@/store";
 import type { SimEventType } from "@/lib/sim/events";
+import { NoteWithHover } from "@/components/debugger/NoteWithHover";
 
 /**
  * KernelCodePanel — Dark-themed CUDA kernel source viewer.
@@ -204,6 +205,14 @@ export function KernelCodePanel() {
             </div>
           );
         })}
+      </div>
+
+      {/* Execution Model (bottom) */}
+      <div className="border-t border-[var(--border-color)] px-4 py-2 bg-[var(--bg-primary)] shrink-0">
+        <NoteWithHover
+          label="Execution Model:"
+          text="Each thread computes one element C[i] = A[i] + B[i]. All 32 threads in the warp execute in lockstep — no divergence. Two global memory loads (A[i], B[i]) traverse the cache hierarchy (L1 → L2 → VRAM on miss). The ADD executes in a single cycle on the FP32 ALU. The result is stored back via L1 write-through. Memory coalescing groups 32 consecutive 4-byte accesses into a single 128-byte cache line transaction."
+        />
       </div>
     </div>
   );

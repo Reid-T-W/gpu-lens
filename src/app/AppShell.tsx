@@ -38,9 +38,11 @@ const NAV_ITEMS: { id: NavItem; label: string; icon: string }[] = [
 
 const LEGEND_ITEMS = [
   { label: "Instruction", color: "var(--accent-green)" },
+  { label: "Memory Request", color: "#38bdf8" },
   { label: "Stall", color: "var(--accent-amber)" },
   { label: "Cache Hit", color: "var(--accent-blue)" },
   { label: "Cache Miss", color: "var(--accent-red)" },
+  { label: "Data Movement", color: "var(--accent-cyan)" },
   { label: "Divergent Branch", color: "var(--accent-purple)" },
   { label: "Masked Lane", color: "#475569" },
 ];
