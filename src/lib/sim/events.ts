@@ -45,6 +45,8 @@ export interface MemoryRequestDetails {
   transactionCount: number;
   isCoalesced: boolean;
   level: "l1" | "l2" | "vram";
+  /** 32-bit lane mask of the lanes that actually participate in this access (lane 0 = LSB). */
+  activeMask: number;
 }
 
 export interface CacheAccessDetails {
@@ -53,6 +55,8 @@ export interface CacheAccessDetails {
   isHit: boolean;
   evictedLine?: number;
   evictionPolicy: "LRU";
+  /** 32-bit lane mask of the lanes that actually participate in this access (lane 0 = LSB). */
+  activeMask: number;
 }
 
 export interface WarpStateChangeDetails {
@@ -68,6 +72,8 @@ export interface BankConflictDetails {
   conflictDegree: number;
   accessingThreads: number[];
   isBroadcast: boolean;
+  /** 32-bit lane mask of the lanes that actually participate in this access (lane 0 = LSB). */
+  activeMask: number;
 }
 
 export interface DataMovementDetails {
@@ -75,6 +81,8 @@ export interface DataMovementDetails {
   destination: MemoryLevel;
   bytes: number;
   direction: "read" | "write";
+  /** 32-bit lane mask of the lanes that actually participate in this access (lane 0 = LSB). */
+  activeMask: number;
 }
 
 // --- Discriminated Union of All Event Details ---
@@ -95,6 +103,11 @@ export interface SimEvent {
   cycle: number;
   componentId: string;
   details: EventDetails;
+  /**
+   * 0-indexed line within the kernel's displayed source listing
+   * (`KernelDefinition.source` split on newlines) that produced this event.
+   */
+  sourceLine?: number;
 }
 
 // --- Complete Event Log ---

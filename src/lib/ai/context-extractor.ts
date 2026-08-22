@@ -35,7 +35,7 @@ export function extractAppState(): AIAppState {
   const config = state.config;
   const eventLog = state.eventLog;
   const currentIndex = state.currentIndex;
-  const currentEvent = eventLog?.events[currentIndex] ?? null;
+  const currentEvent = eventLog?.events?.[currentIndex] ?? null;
 
   // Get last 5 events for context
   const recentEvents: string[] = [];
@@ -73,7 +73,7 @@ export function extractSelectedArea(): AISelectedArea | null {
   const selectedEntityId = state.selectedEntityId;
   const eventLog = state.eventLog;
   const currentIndex = state.currentIndex;
-  const currentEvent = eventLog?.events[currentIndex] ?? null;
+  const currentEvent = eventLog?.events?.[currentIndex] ?? null;
 
   // If nothing is selected, use the current event's component
   const entityId = selectedEntityId ?? currentEvent?.componentId ?? null;

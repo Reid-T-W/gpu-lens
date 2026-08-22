@@ -35,7 +35,9 @@ const COLORS = {
   inactive: "#475569", // slate-600
   stalled: "#fbbf24", // amber-400
   completed: "#4ade80", // green-400
-  diverged: "#f87171", // red-400
+  // Divergence is purple, NOT red: red is reserved for cache misses in the
+  // legend, and reusing it made every warp_diverge read as "cache miss".
+  diverged: "#a78bfa", // purple-400
   // Selection
   selectedStroke: "#60a5fa", // blue-400
   selectedGlow: "#60a5fa", // blue-400
@@ -60,6 +62,7 @@ const COLORS = {
   highlightMemory: "#a78bfa", // purple-400
   highlightCacheHit: "#4ade80", // green-400
   highlightCacheMiss: "#f87171", // red-400
+  highlightDiverge: "#a78bfa", // purple-400
   highlightStall: "#fbbf24", // amber-400
   highlightDataMovement: "#22d3ee", // cyan-400
   // Chip-level colors — Dark theme
@@ -134,7 +137,7 @@ function getHighlightColor(eventType: SimEventType): string {
     case "warp_resume":
       return COLORS.highlightInstruction;
     case "warp_diverge":
-      return COLORS.highlightCacheMiss;
+      return COLORS.highlightDiverge;
     case "warp_converge":
       return COLORS.highlightCacheHit;
     case "data_movement":
@@ -349,14 +352,53 @@ function SMComponent({
             const tx = gridOffsetX + col * (dotSize + dotGap);
             const ty = gridOffsetY + row * (dotSize + dotGap);
 
+            // Determine if this specific lane is active based on the event's activeMask
+            let dotColor = threadColor;
+            let dotOpacity = 0.9;
+
+            // The warp_diverge event is deliberately excluded: every lane
+            // evaluates the branch predicate, and that event carries the
+            // pre-branch (full) mask, so dimming there would be misleading.
+            if (
+              currentEvent &&
+              isHighlighted &&
+              currentEvent.type !== "warp_diverge"
+            ) {
+              const details = currentEvent.details as
+                | { activeMask?: number; warpId?: number }
+                | undefined;
+              const rawMask = details?.activeMask;
+
+              // No `!== 0xFFFFFFFF` special case: a full mask dims nothing on
+              // its own, so short-circuiting it would only hide mask bugs.
+              if (rawMask !== undefined) {
+                const mask = rawMask >>> 0;
+                // CacheAccessDetails and DataMovementDetails carry no warpId,
+                // so their mask is applied to the warp currently being drawn.
+                // Correct for today's single-warp config; revisit if multiple
+                // warps are ever rendered at once.
+                const appliesToThisWarp =
+                  details?.warpId === undefined ||
+                  details.warpId === activeWarpId;
+
+                if (appliesToThisWarp) {
+                  const isLaneActive = ((mask >>> tIdx) & 1) !== 0;
+                  if (!isLaneActive) {
+                    dotColor = "#475569"; // slate-600 — masked/inactive
+                    dotOpacity = 0.4;
+                  }
+                }
+              }
+            }
+
             return (
               <circle
                 key={tIdx}
                 cx={tx + dotSize / 2}
                 cy={ty + dotSize / 2}
                 r={dotSize / 2}
-                fill={threadColor}
-                opacity={0.9}
+                fill={dotColor}
+                opacity={dotOpacity}
                 className="cursor-pointer hover:opacity-100"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -695,7 +737,7 @@ export function GPUComponentRenderer() {
   const currentIndex = useAppStore((s) => s.currentIndex);
   const eventLog = useAppStore((s) => s.eventLog);
 
-  const currentEvent = eventLog?.events[currentIndex] ?? null;
+  const currentEvent = eventLog?.events?.[currentIndex] ?? null;
 
   // Zoom/Pan state
   const [viewBox, setViewBox] = useState({ x: 0, y: 0, width: 1000, height: 800 });

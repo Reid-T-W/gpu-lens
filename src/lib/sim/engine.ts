@@ -28,6 +28,7 @@ import type {
   MemoryRequestDetails,
   CacheAccessDetails,
   DataMovementDetails,
+  WarpStateChangeDetails,
 } from "./events";
 
 import { validateSimConfig, type ValidationError } from "./schemas";
@@ -82,6 +83,12 @@ interface EngineContext {
   nextEventId: number;
   cycle: number;
   config: SimConfig;
+  /**
+   * 0-indexed source line of the instruction currently being executed.
+   * Set by processWarpCycle before any event is emitted so that every event
+   * carries the line it originated from.
+   */
+  sourceLine?: number;
 }
 
 // --- Helper Functions ---
@@ -303,6 +310,18 @@ function computeTransactionCount(addresses: number[]): {
   };
 }
 
+// --- Utility ---
+
+/**
+ * Counts the number of set bits in a 32-bit integer.
+ */
+function popcount(n: number): number {
+  let count = 0;
+  let val = n >>> 0;
+  while (val) { count += val & 1; val >>>= 1; }
+  return count;
+}
+
 // --- Core Engine Step Logic ---
 
 /**
@@ -320,6 +339,7 @@ function createEvent(
     cycle: ctx.cycle,
     componentId,
     details,
+    ...(ctx.sourceLine !== undefined ? { sourceLine: ctx.sourceLine } : {}),
   };
 }
 
@@ -334,6 +354,11 @@ function processMemoryInstruction(
   memHierarchy: MemoryHierarchyState,
   events: SimEvent[]
 ): number {
+  // Lane mask of the warp performing this access. Every event emitted below
+  // describes work done on behalf of exactly these lanes, so it is threaded
+  // into all of the emitted detail objects.
+  const laneMask = warp.activeMask >>> 0;
+
   // Collect addresses from all active threads
   const addresses: number[] = [];
   const baseRegister =
@@ -364,6 +389,7 @@ function processMemoryInstruction(
     transactionCount,
     isCoalesced,
     level: "l1",
+    activeMask: laneMask,
   };
   events.push(
     createEvent(ctx, "memory_request", `sm-block${warp.blockId}-warp${warp.id}`, memRequestDetails)
@@ -388,6 +414,7 @@ function processMemoryInstruction(
         lineIndex: l1Result.lineIndex,
         isHit: true,
         evictionPolicy: "LRU",
+        activeMask: laneMask,
       };
       events.push(createEvent(ctx, "cache_hit", `l1-line${l1Result.lineIndex}`, cacheDetails));
       latency = Math.max(latency, L1_HIT_LATENCY);
@@ -403,6 +430,7 @@ function processMemoryInstruction(
         isHit: false,
         evictedLine: wasEviction ? l1Result.lineIndex : undefined,
         evictionPolicy: "LRU",
+        activeMask: laneMask,
       };
       events.push(createEvent(ctx, "cache_miss", `l1-line${l1Result.lineIndex}`, l1MissDetails));
 
@@ -424,6 +452,7 @@ function processMemoryInstruction(
           lineIndex: l2Result.lineIndex,
           isHit: true,
           evictionPolicy: "LRU",
+          activeMask: laneMask,
         };
         events.push(createEvent(ctx, "cache_hit", `l2-line${l2Result.lineIndex}`, l2HitDetails));
 
@@ -433,6 +462,7 @@ function processMemoryInstruction(
           destination: "l1",
           bytes: CACHE_LINE_SIZE,
           direction: "read",
+          activeMask: laneMask,
         };
         events.push(createEvent(ctx, "data_movement", `l2-to-l1`, dmDetails));
         latency = Math.max(latency, L2_HIT_LATENCY);
@@ -447,6 +477,7 @@ function processMemoryInstruction(
           evictedLine: memHierarchy.l2Cache.lines[l2Result.lineIndex].state !== "empty"
             ? l2Result.lineIndex : undefined,
           evictionPolicy: "LRU",
+          activeMask: laneMask,
         };
         events.push(createEvent(ctx, "cache_miss", `l2-line${l2Result.lineIndex}`, l2MissDetails));
 
@@ -456,6 +487,7 @@ function processMemoryInstruction(
           destination: "l2",
           bytes: CACHE_LINE_SIZE,
           direction: "read",
+          activeMask: laneMask,
         };
         events.push(createEvent(ctx, "data_movement", `vram-to-l2`, dmVramToL2));
 
@@ -464,6 +496,7 @@ function processMemoryInstruction(
           destination: "l1",
           bytes: CACHE_LINE_SIZE,
           direction: "read",
+          activeMask: laneMask,
         };
         events.push(createEvent(ctx, "data_movement", `l2-to-l1`, dmL2ToL1));
         latency = Math.max(latency, VRAM_LATENCY);
@@ -562,6 +595,10 @@ function processWarpCycle(
   const instruction = instructions[warp.pc];
   let stallCycles = 0;
 
+  // Publish the source line of the instruction being executed so that every
+  // event emitted below (via createEvent) carries the line it originated from.
+  ctx.sourceLine = instruction?.sourceLine;
+
   switch (instruction.opcode) {
     case "LOAD":
     case "STORE": {
@@ -606,7 +643,35 @@ function processWarpCycle(
       break;
 
     case "SYNC": {
-      // Barrier synchronization
+      // Check if we need to reconverge from divergence
+      const savedMask = (warp as unknown as { _savedMask?: number })._savedMask;
+
+      if (savedMask !== undefined) {
+        // Reconverge: restore original mask
+        warp.activeMask = savedMask;
+        warp.status = "executing";
+        delete (warp as unknown as { _savedMask?: number })._savedMask;
+
+        // Restore all threads to active
+        for (let t = 0; t < 32; t++) {
+          if ((savedMask & (1 << t)) !== 0) {
+            warp.threads[t].state = "active";
+          }
+        }
+
+        // Emit warp_converge event
+        const convergeDetails: WarpStateChangeDetails = {
+          warpId: warp.id,
+          previousState: "diverged",
+          newState: "executing",
+          activeMask: savedMask,
+        };
+        events.push(
+          createEvent(ctx, "warp_converge", `sm-block${warp.blockId}-warp${warp.id}`, convergeDetails)
+        );
+      }
+
+      // Normal sync barrier event
       const issueDetails: InstructionIssueDetails = {
         warpId: warp.id,
         instruction,
@@ -627,6 +692,7 @@ function processWarpCycle(
     }
 
     case "BRANCH": {
+      // Issue the branch instruction
       const issueDetails: InstructionIssueDetails = {
         warpId: warp.id,
         instruction,
@@ -635,7 +701,85 @@ function processWarpCycle(
       events.push(
         createEvent(ctx, "instruction_issue", `sm-block${warp.blockId}-warp${warp.id}`, issueDetails)
       );
-      // For MVP, branches are not divergent in Vector Addition
+
+      // Evaluate divergence if branchCondition is present
+      if (instruction.branchCondition) {
+        // Evaluate the predicate per-thread to compute true/false masks
+        let trueMask = 0;
+        let falseMask = 0;
+
+        for (let t = 0; t < 32; t++) {
+          if ((warp.activeMask & (1 << t)) === 0) continue; // skip inactive lanes
+
+          // Evaluate the condition for this thread
+          let conditionResult = false;
+          const condition = instruction.branchCondition;
+
+          if (condition === "threadId < 16") {
+            conditionResult = t < 16;
+          } else if (condition === "always") {
+            conditionResult = true;
+          } else if (condition === "never") {
+            conditionResult = false;
+          } else {
+            // Generic: try to parse "threadId < N" pattern
+            const match = /threadId\s*<\s*(\d+)/.exec(condition);
+            if (match) {
+              conditionResult = t < parseInt(match[1], 10);
+            }
+          }
+
+          if (conditionResult) {
+            trueMask |= (1 << t);
+          } else {
+            falseMask |= (1 << t);
+          }
+        }
+
+        trueMask = trueMask >>> 0;
+        falseMask = falseMask >>> 0;
+
+        // Check if divergence actually occurs
+        const isDivergent = trueMask !== 0 && falseMask !== 0;
+
+        if (isDivergent) {
+          // Emit warp_diverge event
+          const divergeDetails: WarpStateChangeDetails = {
+            warpId: warp.id,
+            previousState: "executing",
+            newState: "diverged",
+            activeMask: warp.activeMask,
+            wastedSlots: 32 - popcount(trueMask), // wasted on first path
+          };
+          events.push(
+            createEvent(ctx, "warp_diverge", `sm-block${warp.blockId}-warp${warp.id}`, divergeDetails)
+          );
+
+          // Save the original active mask for reconvergence
+          const savedMask = warp.activeMask;
+
+          // Execute TRUE path with trueMask
+          warp.activeMask = trueMask;
+          warp.status = "diverged";
+
+          // Mark threads accordingly
+          for (let t = 0; t < 32; t++) {
+            if ((trueMask & (1 << t)) !== 0) {
+              warp.threads[t].state = "active";
+            } else if ((falseMask & (1 << t)) !== 0) {
+              warp.threads[t].state = "masked";
+            }
+          }
+
+          // NOTE: The engine will continue executing subsequent instructions
+          // with the split mask. The reconvergence happens at the SYNC instruction.
+          // For now, we just set the mask and let the normal instruction flow continue.
+          // The SYNC handler will restore the full mask.
+
+          // Store the saved mask on the warp for reconvergence
+          (warp as unknown as { _savedMask?: number })._savedMask = savedMask;
+        }
+      }
       break;
     }
 

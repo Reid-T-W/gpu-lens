@@ -34,6 +34,11 @@ export interface Instruction {
   operands: Operand[];
   isBranch: boolean;
   branchCondition?: string;
+  /**
+   * 0-indexed line within the kernel's `source` listing that this instruction
+   * corresponds to. Used to drive the code-highlight in the UI.
+   */
+  sourceLine?: number;
 }
 
 // --- Kernel and Launch Configuration ---

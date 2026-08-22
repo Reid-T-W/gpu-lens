@@ -51,6 +51,7 @@ describe("explainEvent", () => {
         transactionCount: 1,
         isCoalesced: true,
         level: "l1",
+        activeMask: 0xFFFFFFFF,
       },
     };
 
@@ -72,6 +73,7 @@ describe("explainEvent", () => {
         transactionCount: 4,
         isCoalesced: false,
         level: "vram",
+        activeMask: 0xFFFFFFFF,
       },
     };
 
@@ -92,6 +94,7 @@ describe("explainEvent", () => {
         lineIndex: 7,
         isHit: true,
         evictionPolicy: "LRU",
+        activeMask: 0xFFFFFFFF,
       },
     };
 
@@ -110,6 +113,7 @@ describe("explainEvent", () => {
         lineIndex: 12,
         isHit: false,
         evictionPolicy: "LRU",
+        activeMask: 0xFFFFFFFF,
       },
     };
 
@@ -131,6 +135,7 @@ describe("explainEvent", () => {
         isHit: false,
         evictedLine: 5,
         evictionPolicy: "LRU",
+        activeMask: 0xFFFFFFFF,
       },
     };
 
@@ -252,6 +257,7 @@ describe("explainEvent", () => {
         conflictDegree: 4,
         accessingThreads: [0, 4, 8, 12],
         isBroadcast: false,
+        activeMask: 0xFFFFFFFF,
       },
     };
 
@@ -272,6 +278,7 @@ describe("explainEvent", () => {
         conflictDegree: 0,
         accessingThreads: Array.from({ length: 32 }, (_, i) => i),
         isBroadcast: true,
+        activeMask: 0xFFFFFFFF,
       },
     };
 
@@ -292,6 +299,7 @@ describe("explainEvent", () => {
         destination: "l2",
         bytes: 128,
         direction: "read",
+        activeMask: 0xFFFFFFFF,
       },
     };
 
@@ -312,6 +320,7 @@ describe("explainEvent", () => {
         destination: "l1",
         bytes: 4,
         direction: "write",
+        activeMask: 0xFFFFFFFF,
       },
     };
 

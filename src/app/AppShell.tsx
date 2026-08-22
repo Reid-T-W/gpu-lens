@@ -19,16 +19,18 @@ import { SimulationLog } from "@/components/debugger/SimulationLog";
 import { HardwareSpecs } from "@/components/debugger/HardwareSpecs";
 import { MemoryMapView } from "@/components/debugger/MemoryMapView";
 import { AIAssistantPanel } from "@/components/debugger/AIAssistantPanel";
+import { DivergenceCodePanel } from "@/components/debugger/DivergenceCodePanel";
 import { useAppStore } from "@/store";
-import { VECTOR_ADDITION_KERNEL } from "@/lib/sim/kernels";
+import { VECTOR_ADDITION_KERNEL, DIVERGENT_KERNEL } from "@/lib/sim/kernels";
 import { ARCHITECTURE_PROFILES } from "@/lib/sim/profiles";
 
 // --- Navigation items ---
 
-type NavItem = "core-inspector" | "memory-map";
+type NavItem = "core-inspector" | "memory-map" | "divergence-inspector";
 
 const NAV_ITEMS: { id: NavItem; label: string; icon: string }[] = [
   { id: "core-inspector", label: "Core Inspector", icon: "⚡" },
+  { id: "divergence-inspector", label: "Divergence Inspector", icon: "🔀" },
   { id: "memory-map", label: "Memory Map", icon: "🗺" },
 ];
 
@@ -39,6 +41,8 @@ const LEGEND_ITEMS = [
   { label: "Stall", color: "var(--accent-amber)" },
   { label: "Cache Hit", color: "var(--accent-blue)" },
   { label: "Cache Miss", color: "var(--accent-red)" },
+  { label: "Divergent Branch", color: "var(--accent-purple)" },
+  { label: "Masked Lane", color: "#475569" },
 ];
 
 // --- Event dot color helper ---
@@ -49,6 +53,8 @@ function getEventDotColor(type: string): string {
     case "cache_hit": return "var(--accent-blue)";
     case "cache_miss": return "var(--accent-red)";
     case "warp_stall": return "var(--accent-amber)";
+    // Purple, not red — red is Cache Miss in the legend.
+    case "warp_diverge": return "var(--accent-purple)";
     case "data_movement": return "var(--accent-cyan)";
     default: return "var(--text-muted)";
   }
@@ -247,7 +253,7 @@ function RightSidebar() {
   const [inspectorExpanded, setInspectorExpanded] = useState(false);
   const currentIndex = useAppStore((s) => s.currentIndex);
   const eventLog = useAppStore((s) => s.eventLog);
-  const currentEvent = eventLog?.events[currentIndex] ?? null;
+  const currentEvent = eventLog?.events?.[currentIndex] ?? null;
 
   const handleWidthDrag = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -552,6 +558,31 @@ function MainContent({ activeNav }: { activeNav: NavItem }) {
     );
   }
 
+  // If divergence-inspector is active, render GPU chip + divergence code panel
+  if (activeNav === "divergence-inspector") {
+    return (
+      <main ref={containerRef} className="flex flex-1 flex-row overflow-hidden bg-[var(--bg-secondary)] p-4 gap-0">
+        {/* GPU Chip Diagram (left) */}
+        <div className="overflow-hidden rounded-lg border border-[var(--border-color)]" style={{ width: `${leftWidth}%` }}>
+          <GPUComponentRenderer />
+        </div>
+
+        {/* Vertical resize divider */}
+        <div
+          className="w-[6px] cursor-col-resize flex items-center justify-center shrink-0 group"
+          onMouseDown={handleDividerDrag}
+        >
+          <div className="h-8 w-[3px] rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
+        </div>
+
+        {/* Divergence Kernel Code Panel (right) */}
+        <div className="flex-1 overflow-hidden rounded-lg border border-[var(--border-color)]">
+          <DivergenceCodePanel />
+        </div>
+      </main>
+    );
+  }
+
   // Default: GPU chip diagram (left) + kernel code (right) — side by side
   return (
     <main ref={containerRef} className="flex flex-1 flex-row overflow-hidden bg-[var(--bg-secondary)] p-4 gap-0">
@@ -582,27 +613,37 @@ export function AppShell() {
   const [activeNav, setActiveNav] = useState<NavItem>("core-inspector");
   const initSimulation = useAppStore((s) => s.initSimulation);
   const runSimulation = useAppStore((s) => s.runSimulation);
-  const simulationStatus = useAppStore((s) => s.simulationStatus);
   const status = useAppStore((s) => s.status);
   const speed = useAppStore((s) => s.speed);
-  const isAtEnd = useAppStore((s) => s.isAtEnd);
 
-  const hasInitialized = useRef(false);
+  const prevNavRef = useRef<NavItem | null>(null);
 
-  // Auto-start simulation on mount with default vectorAdd config
+  // Single effect: run appropriate simulation when nav changes or on initial mount
   useEffect(() => {
-    if (hasInitialized.current) return;
-    if (simulationStatus === "idle") {
-      hasInitialized.current = true;
-      const defaultConfig = {
+    // Skip if nav hasn't changed (prevents re-runs from other state changes)
+    if (prevNavRef.current === activeNav) return;
+    prevNavRef.current = activeNav;
+
+    // Only run simulation for inspector views (not memory-map)
+    if (activeNav === "divergence-inspector") {
+      const config = {
+        kernel: DIVERGENT_KERNEL,
+        launchParams: { gridSize: 1, blockSize: 32 },
+        architectureProfile: ARCHITECTURE_PROFILES[0],
+      };
+      initSimulation(config);
+      runSimulation();
+    } else if (activeNav === "core-inspector") {
+      const config = {
         kernel: VECTOR_ADDITION_KERNEL,
         launchParams: { gridSize: 1, blockSize: 32 },
         architectureProfile: ARCHITECTURE_PROFILES[0],
       };
-      initSimulation(defaultConfig);
+      initSimulation(config);
       runSimulation();
     }
-  }, [simulationStatus, initSimulation, runSimulation]);
+    // memory-map doesn't need a simulation
+  }, [activeNav, initSimulation, runSimulation]);
 
   // Auto-play timer: advance currentIndex when status is "playing"
   useEffect(() => {

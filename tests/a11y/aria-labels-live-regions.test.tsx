@@ -462,6 +462,7 @@ describe("TimelinePanel ARIA", () => {
         transactionCount: 1,
         isCoalesced: true,
         level: "l1" as const,
+        activeMask: 0xFFFFFFFF,
       },
     }));
 

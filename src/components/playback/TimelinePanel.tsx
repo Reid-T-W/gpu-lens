@@ -74,7 +74,8 @@ const EVENT_TYPE_CONFIG: Record<SimEventType, EventMarkerConfig> = {
     category: "warp",
   },
   warp_diverge: {
-    className: "border-2 border-rose-500 bg-transparent rotate-45",
+    // violet-400 (#a78bfa), not rose — red/rose is reserved for cache misses.
+    className: "border-2 border-violet-400 bg-transparent rotate-45",
     label: "Warp Diverge",
     category: "warp",
   },
@@ -146,7 +147,8 @@ function getMarkerColorClass(type: SimEventType): string {
     case "warp_resume":
       return "bg-amber-400";
     case "warp_diverge":
-      return "border-2 border-rose-500 bg-transparent";
+      // violet-400 (#a78bfa), not rose — red/rose is reserved for cache misses.
+      return "border-2 border-violet-400 bg-transparent";
     case "warp_converge":
       return "border-2 border-rose-400 bg-transparent";
     case "sync_barrier":

@@ -28,7 +28,11 @@ const DEFAULT_KERNEL_LINES = [
   "}",
 ];
 
-// Map event types to which source line they correspond to (0-indexed)
+/**
+ * Fallback event-type → line mapping, used only when the current event carries
+ * no `sourceLine`. The indices below refer to DEFAULT_KERNEL_LINES, so this is
+ * a best-effort guess for kernels whose instructions lack source-line info.
+ */
 function getActiveLineForEvent(eventType: SimEventType | null): number | null {
   if (!eventType) return null;
   switch (eventType) {
@@ -145,11 +149,20 @@ export function KernelCodePanel() {
   const eventLog = useAppStore((s) => s.eventLog);
   const config = useAppStore((s) => s.config);
 
-  const currentEvent = eventLog?.events[currentIndex] ?? null;
-  const activeLine = getActiveLineForEvent(currentEvent?.type ?? null);
+  const currentEvent = eventLog?.events?.[currentIndex] ?? null;
 
-  const kernelName = config?.kernel.name ?? "vectorAdd";
-  const lines = DEFAULT_KERNEL_LINES;
+  const kernelName = config?.kernel?.name ?? "vectorAdd";
+
+  // Render the ACTIVE kernel's own source. The `sourceLine` indices carried by
+  // events are relative to `KernelDefinition.source`, so the listing must be
+  // that same source for the highlight to land on the right line.
+  const kernelSource = config?.kernel?.source ?? "";
+  const lines =
+    kernelSource.length > 0 ? kernelSource.split("\n") : DEFAULT_KERNEL_LINES;
+
+  // Prefer the event's own source line; fall back to the event-type mapping.
+  const activeLine =
+    currentEvent?.sourceLine ?? getActiveLineForEvent(currentEvent?.type ?? null);
 
   return (
     <div className="h-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden flex flex-col">

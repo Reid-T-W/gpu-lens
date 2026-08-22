@@ -27,7 +27,7 @@ export function AIAssistantPanel({ isMaximized = false, onToggleMaximize }: AIAs
   const selectedEntityId = useAppStore((s) => s.selectedEntityId);
   const currentIndex = useAppStore((s) => s.currentIndex);
   const eventLog = useAppStore((s) => s.eventLog);
-  const currentEvent = eventLog?.events[currentIndex] ?? null;
+  const currentEvent = eventLog?.events?.[currentIndex] ?? null;
 
   // The "selected area" label shown to the user
   const selectedLabel = selectedEntityId

@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 
+import { useAppStore } from "@/store";
+
 /**
  * ThreadDetailModal — Modal showing detailed thread execution visualization.
  *
@@ -41,7 +43,7 @@ interface ThreadStage {
 
 // --- Stage generation ---
 
-function generateThreadStages(threadId: number): ThreadStage[] {
+function generateVectorAddStages(threadId: number): ThreadStage[] {
   const globalId = threadId;
   const addrA = 0x10000 + globalId * 4;
   const addrB = 0x20000 + globalId * 4;
@@ -144,6 +146,140 @@ function generateThreadStages(threadId: number): ThreadStage[] {
   ];
 }
 
+/**
+ * Stages for the divergent kernel (warp divergence demo).
+ *
+ * Lanes 0-15 take Path A (`C[tid] = A[tid] * 2.0f`), lanes 16-31 take
+ * Path B (`C[tid] = B[tid] + 1.0f`). Both paths reconverge at __syncthreads().
+ */
+function generateDivergentThreadStages(threadId: number): ThreadStage[] {
+  const tid = threadId;
+  const takesPathA = tid < 16;
+
+  const addrA = 0x10000 + tid * 4;
+  const addrB = 0x20000 + tid * 4;
+  const addrC = 0x30000 + tid * 4;
+
+  const valA = (tid * 1.0).toFixed(1);
+  const valB = (tid * 2.0).toFixed(1);
+  const resultA = (tid * 2.0).toFixed(1);
+  const resultB = (tid * 2.0 + 1.0).toFixed(1);
+
+  const loadedValue = takesPathA ? valA : valB;
+  const result = takesPathA ? resultA : resultB;
+
+  // Which lanes execute vs. which are masked off for this lane's path
+  const maskNote = takesPathA
+    ? "Active lanes 0-15 · Inactive (masked) lanes 16-31"
+    : "Active lanes 16-31 · Inactive (masked) lanes 0-15";
+
+  // Kernel source line for the taken path body
+  const pathLine = takesPathA ? 7 : 10;
+
+  return [
+    {
+      id: 0,
+      label: "Compute Thread Index",
+      description: `int tid = threadIdx.x = ${tid}`,
+      kernelLine: 4,
+      operation: "INDEX",
+      registers: [{ name: "tid", value: String(tid), highlight: true }],
+      dataFlowHighlight: ["register"],
+    },
+    {
+      id: 1,
+      label: "BRANCH: if (tid < 16)",
+      description: `Predicate tid < 16 → ${takesPathA ? "TRUE" : "FALSE"} for lane ${tid}. Warp is DIVERGENT: TRUE lanes 0-15, FALSE lanes 16-31.`,
+      kernelLine: 5,
+      operation: "BRANCH",
+      registers: [
+        { name: "tid", value: String(tid) },
+        { name: "predicate", value: takesPathA ? "TRUE" : "FALSE", highlight: true },
+      ],
+      aluOperation: {
+        op: "SETP.LT",
+        src1: `tid (${tid})`,
+        src2: "16",
+        dst: "P0",
+        result: takesPathA ? "TRUE" : "FALSE",
+      },
+      dataFlowHighlight: ["register", "alu"],
+    },
+    {
+      id: 2,
+      label: takesPathA ? `LOAD A[${tid}]` : `LOAD B[${tid}]`,
+      description: takesPathA
+        ? `Path A · Read A[${tid}] from memory → VRAM → L2 → L1 → Register R0. ${maskNote}`
+        : `Path B · Read B[${tid}] from memory → VRAM → L2 → L1 → Register R0. ${maskNote}`,
+      kernelLine: pathLine,
+      operation: "LOAD",
+      registers: [
+        { name: "tid", value: String(tid) },
+        { name: "R0", value: loadedValue, highlight: true },
+      ],
+      memoryAccess: {
+        address: `0x${(takesPathA ? addrA : addrB).toString(16)}`,
+        data: takesPathA ? `A[${tid}] = ${valA}` : `B[${tid}] = ${valB}`,
+        l1Status: "miss",
+        l2Status: "hit",
+        direction: "read",
+      },
+      dataFlowHighlight: ["vram", "l2", "l1", "register"],
+    },
+    {
+      id: 3,
+      label: takesPathA ? "MUL: A[tid] * 2.0f" : "ADD: B[tid] + 1.0f",
+      description: takesPathA
+        ? `Path A · R0 × 2.0 → R2: ${valA} × 2.0 = ${resultA}. ${maskNote}`
+        : `Path B · R0 + 1.0 → R2: ${valB} + 1.0 = ${resultB}. ${maskNote}`,
+      kernelLine: pathLine,
+      operation: takesPathA ? "MUL" : "ADD",
+      registers: [
+        { name: "tid", value: String(tid) },
+        { name: "R0", value: loadedValue },
+        { name: "R2 (result)", value: result, highlight: true },
+      ],
+      aluOperation: takesPathA
+        ? { op: "MUL", src1: `R0 (${valA})`, src2: "2.0", dst: "R2", result: resultA }
+        : { op: "ADD", src1: `R0 (${valB})`, src2: "1.0", dst: "R2", result: resultB },
+      dataFlowHighlight: ["register", "alu"],
+    },
+    {
+      id: 4,
+      label: `STORE C[${tid}]`,
+      description: `${takesPathA ? "Path A" : "Path B"} · Write R2 → C[${tid}] in VRAM. ${maskNote}`,
+      kernelLine: pathLine,
+      operation: "STORE",
+      registers: [
+        { name: "tid", value: String(tid) },
+        { name: "R0", value: loadedValue },
+        { name: "R2 (result)", value: result },
+      ],
+      memoryAccess: {
+        address: `0x${addrC.toString(16)}`,
+        data: `C[${tid}] = ${result}`,
+        l1Status: "hit",
+        l2Status: "none",
+        direction: "write",
+      },
+      dataFlowHighlight: ["register", "l1", "l2", "vram"],
+    },
+    {
+      id: 5,
+      label: "RECONVERGENCE + __syncthreads()",
+      description: `Both paths reconverge at the branch join. Active mask restored to FULL (lanes 0-31). Lane ${tid} waits at __syncthreads().`,
+      kernelLine: 13,
+      operation: "SYNC",
+      registers: [
+        { name: "tid", value: String(tid) },
+        { name: "R2 (result)", value: result },
+        { name: "activeMask", value: "0xFFFFFFFF", highlight: true },
+      ],
+      dataFlowHighlight: ["register"],
+    },
+  ];
+}
+
 // --- Kernel source lines (same as KernelCodePanel) ---
 
 const KERNEL_LINES = [
@@ -160,6 +296,26 @@ const KERNEL_LINES = [
   "",
   "    // Compute result",
   "    C[i] = a + b;    // → ADD + STORE: write back to global",
+  "}",
+];
+
+// --- Divergent kernel source lines (indices referenced by ThreadStage.kernelLine) ---
+
+const DIVERGENT_KERNEL_LINES = [
+  "// Divergent Kernel — Warp Divergence Demo",
+  "// One warp: 32 threads, lanes 0-31",
+  "",
+  "__global__ void divergentKernel(float* A, float* B, float* C) {",
+  "    int tid = threadIdx.x;",
+  "    if (tid < 16) {",
+  "        // Path A: TRUE lanes (0-15)",
+  "        C[tid] = A[tid] * 2.0f;",
+  "    } else {",
+  "        // Path B: FALSE lanes (16-31)",
+  "        C[tid] = B[tid] + 1.0f;",
+  "    }",
+  "    // Reconvergence point — all 32 lanes active",
+  "    __syncthreads();",
   "}",
 ];
 
@@ -195,6 +351,8 @@ interface ThreadDetailModalProps {
   smId: number;
   isOpen: boolean;
   onClose: () => void;
+  /** Optional override for the active kernel id. Falls back to the store value. */
+  kernelId?: string;
 }
 
 // --- Helper sub-components for expanded detail overlay ---
@@ -208,6 +366,20 @@ function DetailRow({ label, value, color }: { label: string; value: string; colo
       </span>
     </div>
   );
+}
+
+/** Maps an ALU opcode to the infix symbol shown between its two sources. */
+function getOperatorSymbol(op: string): string {
+  switch (op) {
+    case "ADD":
+      return "+";
+    case "MUL":
+      return "×";
+    case "SETP.LT":
+      return "<";
+    default:
+      return op;
+  }
 }
 
 function getPositionForComponent(component: string): string {
@@ -610,7 +782,7 @@ function DataFlowVisualization({
         {stage.aluOperation ? (
           <>
             <text x={centerX} y={aluY + 30} textAnchor="middle" fill={COLORS.accentPurple} fontSize={9} fontFamily="monospace">
-              {stage.aluOperation.op}: {stage.aluOperation.src1} + {stage.aluOperation.src2}
+              {stage.aluOperation.op}: {stage.aluOperation.src1} {getOperatorSymbol(stage.aluOperation.op)} {stage.aluOperation.src2}
             </text>
             <text x={centerX} y={aluY + 44} textAnchor="middle" fill={COLORS.accentGreen} fontSize={9} fontFamily="monospace">
               → {stage.aluOperation.dst} = {stage.aluOperation.result}
@@ -854,10 +1026,10 @@ function DataFlowVisualization({
 
 // --- Kernel Code Viewer (simplified from KernelCodePanel) ---
 
-function KernelCodeViewer({ activeLine }: { activeLine: number }) {
+function KernelCodeViewer({ activeLine, lines }: { activeLine: number; lines: string[] }) {
   return (
     <div className="overflow-y-auto h-full font-mono text-[12px] leading-6">
-      {KERNEL_LINES.map((line, idx) => {
+      {(lines ?? []).map((line, idx) => {
         const isActive = activeLine === idx;
         return (
           <div
@@ -891,13 +1063,35 @@ export function ThreadDetailModal({
   smId,
   isOpen,
   onClose,
+  kernelId: kernelIdProp,
 }: ThreadDetailModalProps) {
   const [currentStage, setCurrentStage] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const stages = generateThreadStages(threadId);
-  const stage = stages[currentStage];
+  const storeKernelId = useAppStore((s) => s.config?.kernel?.id) ?? "vector-addition";
+  const kernelId = kernelIdProp ?? storeKernelId;
+  const isDivergent = kernelId === "divergent-kernel";
+
+  const stages = isDivergent
+    ? generateDivergentThreadStages(threadId)
+    : generateVectorAddStages(threadId);
   const totalStages = stages.length;
+  // Clamp defensively: the stage count differs per kernel
+  const stage = stages[Math.min(currentStage, totalStages - 1)];
+  const kernelLines = isDivergent ? DIVERGENT_KERNEL_LINES : KERNEL_LINES;
+
+  // Path taken through the divergent branch (undefined for other kernels)
+  const pathBadge = isDivergent
+    ? threadId < 16
+      ? { text: "PATH A · TRUE · lanes 0-15", color: "#4ade80" }
+      : { text: "PATH B · FALSE · lanes 16-31", color: "#fbbf24" }
+    : null;
+
+  // Reset playback position when the kernel or the inspected lane changes
+  useEffect(() => {
+    setCurrentStage(0);
+    setIsPlaying(false);
+  }, [kernelId, threadId]);
 
   // Auto-play logic
   useEffect(() => {
@@ -972,12 +1166,26 @@ export function ThreadDetailModal({
       <div className="relative z-10 w-full max-w-5xl mx-4 rounded-lg border border-[#475569] bg-[#1e293b] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#475569] px-5 py-3">
-          <h2 className="text-sm font-semibold text-[#f1f5f9]">
-            Thread {threadId}{" "}
-            <span className="text-[#94a3b8] font-normal">
-              (Lane {threadId}, Warp {warpId}, Block {blockId}, SM {smId})
-            </span>
-          </h2>
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="text-sm font-semibold text-[#f1f5f9]">
+              Thread {threadId}{" "}
+              <span className="text-[#94a3b8] font-normal">
+                (Lane {threadId}, Warp {warpId}, Block {blockId}, SM {smId})
+              </span>
+            </h2>
+            {pathBadge && (
+              <span
+                className="shrink-0 rounded border px-2 py-0.5 font-mono text-[10px]"
+                style={{
+                  color: pathBadge.color,
+                  borderColor: pathBadge.color,
+                  backgroundColor: `${pathBadge.color}15`,
+                }}
+              >
+                {pathBadge.text}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -1006,7 +1214,7 @@ export function ThreadDetailModal({
               Kernel Source
             </h3>
             <div className="flex-1 overflow-y-auto rounded border border-[#475569] bg-[#0f172a]">
-              <KernelCodeViewer activeLine={stage.kernelLine} />
+              <KernelCodeViewer activeLine={stage?.kernelLine ?? 0} lines={kernelLines} />
             </div>
           </div>
         </div>
@@ -1053,7 +1261,7 @@ export function ThreadDetailModal({
 
           {/* Stage description */}
           <span className="text-xs text-[#f1f5f9] truncate flex-1">
-            {stage.description}
+            {stage?.description ?? ""}
           </span>
         </div>
       </div>

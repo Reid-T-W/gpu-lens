@@ -45,6 +45,7 @@ export const VECTOR_ADDITION_KERNEL: KernelDefinition = {
         { type: "memory", baseRegister: 0, offset: 0 } as Operand, // source: A[tid]
       ],
       isBranch: false,
+      sourceLine: 4, // "float a = A[tid];   // LOAD from global memory"
     } satisfies Instruction,
 
     // Instruction 1: LOAD B[tid] → R1
@@ -56,6 +57,7 @@ export const VECTOR_ADDITION_KERNEL: KernelDefinition = {
         { type: "memory", baseRegister: 1, offset: 0 } as Operand, // source: B[tid]
       ],
       isBranch: false,
+      sourceLine: 5, // "float b = B[tid];   // LOAD from global memory"
     } satisfies Instruction,
 
     // Instruction 2: ADD R0, R1 → R2
@@ -68,6 +70,7 @@ export const VECTOR_ADDITION_KERNEL: KernelDefinition = {
         { type: "register", index: 1 } as Operand,       // source: R1
       ],
       isBranch: false,
+      sourceLine: 6, // "float c = a + b;    // ADD"
     } satisfies Instruction,
 
     // Instruction 3: STORE R2 → C[tid]
@@ -79,14 +82,135 @@ export const VECTOR_ADDITION_KERNEL: KernelDefinition = {
         { type: "register", index: 2 } as Operand,       // source: R2
       ],
       isBranch: false,
+      sourceLine: 7, // "C[tid] = c;         // STORE to global memory"
+    } satisfies Instruction,
+  ],
+};
+
+/**
+ * Divergent kernel: demonstrates warp divergence
+ *
+ * if (tid < 16) {
+ *   C[tid] = A[tid] * 2.0f;  // Path A
+ * } else {
+ *   C[tid] = B[tid] + 1.0f;  // Path B
+ * }
+ * __syncthreads();
+ */
+export const DIVERGENT_KERNEL: KernelDefinition = {
+  id: "divergent-kernel",
+  name: "Divergent Kernel",
+  source: [
+    "__global__ void divergentKernel(float* A, float* B, float* C) {",
+    "    int tid = threadIdx.x;",
+    "    if (tid < 16) {",
+    "        C[tid] = A[tid] * 2.0f;",
+    "    } else {",
+    "        C[tid] = B[tid] + 1.0f;",
+    "    }",
+    "    __syncthreads();",
+    "}",
+  ].join("\n"),
+  instructions: [
+    // Instruction 0: BRANCH (divergent conditional)
+    // The predicate reads `tid` (source line 1) and the branch itself is line 2.
+    {
+      index: 0,
+      opcode: "BRANCH" as const,
+      operands: [],
+      isBranch: true,
+      branchCondition: "threadId < 16",
+      sourceLine: 2, // "if (tid < 16) {"
+    } satisfies Instruction,
+
+    // Instruction 1: LOAD A[tid] → R0 (Path A - only lanes 0-15)
+    {
+      index: 1,
+      opcode: "LOAD" as const,
+      operands: [
+        { type: "register", index: 0 } as Operand,
+        { type: "memory", baseRegister: 0, offset: 0 } as Operand,
+      ],
+      isBranch: false,
+      sourceLine: 3, // "C[tid] = A[tid] * 2.0f;"
+    } satisfies Instruction,
+
+    // Instruction 2: MUL R0 * 2.0 → R2 (Path A - only lanes 0-15)
+    {
+      index: 2,
+      opcode: "MUL" as const,
+      operands: [
+        { type: "register", index: 2 } as Operand,
+        { type: "register", index: 0 } as Operand,
+        { type: "immediate", value: 2.0 } as Operand,
+      ],
+      isBranch: false,
+      sourceLine: 3, // "C[tid] = A[tid] * 2.0f;"
+    } satisfies Instruction,
+
+    // Instruction 3: STORE R2 → C[tid] (Path A store)
+    {
+      index: 3,
+      opcode: "STORE" as const,
+      operands: [
+        { type: "memory", baseRegister: 2, offset: 0 } as Operand,
+        { type: "register", index: 2 } as Operand,
+      ],
+      isBranch: false,
+      sourceLine: 3, // "C[tid] = A[tid] * 2.0f;"
+    } satisfies Instruction,
+
+    // Instruction 4: LOAD B[tid] → R1 (Path B - only lanes 16-31)
+    {
+      index: 4,
+      opcode: "LOAD" as const,
+      operands: [
+        { type: "register", index: 1 } as Operand,
+        { type: "memory", baseRegister: 1, offset: 0 } as Operand,
+      ],
+      isBranch: false,
+      sourceLine: 5, // "C[tid] = B[tid] + 1.0f;"
+    } satisfies Instruction,
+
+    // Instruction 5: ADD R1 + 1.0 → R2 (Path B)
+    {
+      index: 5,
+      opcode: "ADD" as const,
+      operands: [
+        { type: "register", index: 2 } as Operand,
+        { type: "register", index: 1 } as Operand,
+        { type: "immediate", value: 1.0 } as Operand,
+      ],
+      isBranch: false,
+      sourceLine: 5, // "C[tid] = B[tid] + 1.0f;"
+    } satisfies Instruction,
+
+    // Instruction 6: STORE R2 → C[tid] (Path B store)
+    {
+      index: 6,
+      opcode: "STORE" as const,
+      operands: [
+        { type: "memory", baseRegister: 2, offset: 0 } as Operand,
+        { type: "register", index: 2 } as Operand,
+      ],
+      isBranch: false,
+      sourceLine: 5, // "C[tid] = B[tid] + 1.0f;"
+    } satisfies Instruction,
+
+    // Instruction 7: SYNC barrier
+    {
+      index: 7,
+      opcode: "SYNC" as const,
+      operands: [],
+      isBranch: false,
+      sourceLine: 7, // "__syncthreads();"
     } satisfies Instruction,
   ],
 };
 
 /**
  * Returns all available kernel definitions for the simulation.
- * MVP scope: only Vector Addition is available.
  */
 export function getAvailableKernels(): KernelDefinition[] {
-  return [VECTOR_ADDITION_KERNEL];
+  return [VECTOR_ADDITION_KERNEL, DIVERGENT_KERNEL];
 }

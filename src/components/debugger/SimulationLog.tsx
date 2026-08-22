@@ -28,8 +28,9 @@ function getEventColor(type: SimEventType): string {
       return "var(--accent-amber)";
     case "warp_resume":
       return "var(--accent-green)";
+    // Purple, not red — red is reserved for cache misses.
     case "warp_diverge":
-      return "var(--accent-red)";
+      return "var(--accent-purple)";
     case "warp_converge":
       return "var(--accent-green)";
     case "bank_conflict":
