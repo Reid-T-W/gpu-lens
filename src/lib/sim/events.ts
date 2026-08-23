@@ -20,7 +20,10 @@ export type SimEventType =
   | "warp_converge"
   | "sync_barrier"
   | "bank_conflict"
-  | "data_movement";
+  | "data_movement"
+  | "register_write"
+  | "register_read"
+  | "alu_execute";
 
 // --- Memory Level ---
 
@@ -85,6 +88,30 @@ export interface DataMovementDetails {
   activeMask: number;
 }
 
+export interface RegisterWriteDetails {
+  warpId: number;
+  register: number; // register index (0-15)
+  registerName: string; // "R0", "R1", etc.
+  activeMask: number;
+  source: "l1" | "alu" | "immediate"; // where the value came from
+}
+
+export interface RegisterReadDetails {
+  warpId: number;
+  registers: number[]; // register indices being read
+  registerNames: string[]; // "R0", "R1", etc.
+  activeMask: number;
+  destination: "alu" | "l1"; // where the value is going
+}
+
+export interface ALUExecuteDetails {
+  warpId: number;
+  operation: string; // "ADD", "MUL", etc.
+  sourceRegisters: string[]; // ["R0", "R1"]
+  destinationRegister: string; // "R2"
+  activeMask: number;
+}
+
 // --- Discriminated Union of All Event Details ---
 
 export type EventDetails =
@@ -93,7 +120,10 @@ export type EventDetails =
   | CacheAccessDetails
   | WarpStateChangeDetails
   | BankConflictDetails
-  | DataMovementDetails;
+  | DataMovementDetails
+  | RegisterWriteDetails
+  | RegisterReadDetails
+  | ALUExecuteDetails;
 
 // --- Core Event Interface ---
 

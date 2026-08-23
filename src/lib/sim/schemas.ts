@@ -134,6 +134,9 @@ const SimEventTypeSchema = z.enum([
   "sync_barrier",
   "bank_conflict",
   "data_movement",
+  "register_write",
+  "register_read",
+  "alu_execute",
 ]);
 
 const EventDetailsSchema = z.object({}).passthrough();

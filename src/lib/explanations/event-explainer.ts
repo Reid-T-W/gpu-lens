@@ -15,6 +15,9 @@ import type {
   WarpStateChangeDetails,
   BankConflictDetails,
   DataMovementDetails,
+  RegisterWriteDetails,
+  RegisterReadDetails,
+  ALUExecuteDetails,
 } from "@/lib/sim/events";
 
 /**
@@ -47,10 +50,14 @@ export function explainEvent(event: SimEvent): string {
       return explainBankConflict(event);
     case "data_movement":
       return explainDataMovement(event);
-    default: {
-      const _exhaustive: never = event.type;
+    case "register_write":
+      return explainRegisterWrite(event);
+    case "register_read":
+      return explainRegisterRead(event);
+    case "alu_execute":
+      return explainALUExecute(event);
+    default:
       return `Unknown event at cycle ${event.cycle}.`;
-    }
   }
 }
 
@@ -132,6 +139,34 @@ function explainDataMovement(event: SimEvent): string {
   return `Data ${directionText} of ${details.bytes} bytes moved from ${sourceName} to ${destName} at cycle ${event.cycle}.`;
 }
 
+function explainRegisterWrite(event: SimEvent): string {
+  const details = event.details as RegisterWriteDetails;
+  const lanes = popcount(details.activeMask);
+  return `${details.registerName} written from ${formatSource(details.source)} for ${lanes} active threads at cycle ${event.cycle}.`;
+}
+
+function explainRegisterRead(event: SimEvent): string {
+  const details = event.details as RegisterReadDetails;
+  const lanes = popcount(details.activeMask);
+  const regs = details.registerNames.join(", ");
+  return `Read ${regs} → ${details.destination === "alu" ? "ALU" : "L1 Cache"} for ${lanes} active threads at cycle ${event.cycle}.`;
+}
+
+function explainALUExecute(event: SimEvent): string {
+  const details = event.details as ALUExecuteDetails;
+  const lanes = popcount(details.activeMask);
+  return `ALU ${details.operation}: ${details.sourceRegisters.join(" + ")} → ${details.destinationRegister} for ${lanes} threads at cycle ${event.cycle}.`;
+}
+
+function formatSource(source: string): string {
+  switch (source) {
+    case "l1": return "L1 Cache";
+    case "alu": return "ALU";
+    case "immediate": return "immediate value";
+    default: return source;
+  }
+}
+
 // --- Helpers ---
 
 function formatMemoryLevel(level: string): string {
@@ -190,6 +225,12 @@ export function getEventTypeLabel(type: SimEventType): string {
       return "Conflict";
     case "data_movement":
       return "Data Move";
+    case "register_write":
+      return "Reg Write";
+    case "register_read":
+      return "Reg Read";
+    case "alu_execute":
+      return "ALU";
     default:
       return "Event";
   }
@@ -224,6 +265,12 @@ export function getEventTypeColor(type: SimEventType): string {
       return "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300";
     case "data_movement":
       return "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300";
+    case "register_write":
+      return "bg-lime-100 text-lime-800 dark:bg-lime-900/30 dark:text-lime-300";
+    case "register_read":
+      return "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300";
+    case "alu_execute":
+      return "bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300";
     default:
       return "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300";
   }

@@ -146,6 +146,11 @@ function getHighlightColor(eventType: SimEventType): string {
       return COLORS.highlightStall;
     case "sync_barrier":
       return COLORS.highlightMemory;
+    case "register_write":
+    case "register_read":
+      return COLORS.highlightInstruction;
+    case "alu_execute":
+      return "#e879f9";
     default:
       return COLORS.highlightInstruction;
   }
@@ -232,6 +237,13 @@ function SMComponent({
       case "data_movement":
         threadColor = "#22d3ee"; // cyan — data moving between hierarchy levels
         break;
+      case "register_write":
+      case "register_read":
+        threadColor = "#4ade80"; // green — register operation
+        break;
+      case "alu_execute":
+        threadColor = "#e879f9"; // fuchsia-400 — ALU operation
+        break;
       default:
         threadColor = COLORS.active;
     }
@@ -256,6 +268,25 @@ function SMComponent({
       case "warp_converge":
         highlightInternal = "scheduler";
         break;
+      case "register_write":
+      case "register_read":
+        highlightInternal = "register";
+        break;
+      case "alu_execute":
+        highlightInternal = "scheduler";
+        break;
+      case "memory_request":
+        highlightInternal = "l1";
+        break;
+      case "data_movement": {
+        const dmDetails = currentEvent?.details as { source?: string; destination?: string } | undefined;
+        if (dmDetails?.source === "register" || dmDetails?.destination === "register") {
+          highlightInternal = "register";
+        } else if (dmDetails?.source === "l1" || dmDetails?.destination === "l1") {
+          highlightInternal = "l1";
+        }
+        break;
+      }
       default:
         break;
     }
@@ -452,9 +483,15 @@ function SMComponent({
               width={innerWidth}
               height={registerHeight}
               rx={2}
-              fill={COLORS.registerFill}
-              stroke={COLORS.blockStroke}
-              strokeWidth={0.5}
+              fill={
+                highlightInternal === "register"
+                  ? `${highlightColor}30`
+                  : COLORS.registerFill
+              }
+              stroke={
+                highlightInternal === "register" ? highlightColor! : COLORS.blockStroke
+              }
+              strokeWidth={highlightInternal === "register" ? 1.5 : 0.5}
             />
             <text
               x={x + width / 2}
@@ -985,11 +1022,14 @@ export function GPUComponentRenderer() {
     currentEvent !== null &&
     currentEvent.type === "data_movement";
 
-  // Data movement arrow logic
-  const showDataArrow = currentEvent?.type === "data_movement";
+  // Data movement arrow logic — suppress when source or destination is "register"
+  // (getLayerCenterY has no case for "register", so it would draw to the wrong position)
   const dataMovementDetails = currentEvent?.details as
     | { source?: string; destination?: string }
     | undefined;
+  const showDataArrow = currentEvent?.type === "data_movement"
+    && dataMovementDetails?.source !== "register"
+    && dataMovementDetails?.destination !== "register";
 
   // Layout constants
   const svgWidth = 1000;

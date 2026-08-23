@@ -34,7 +34,7 @@ interface EventMarkerConfig {
   /** Shape character for accessible label */
   label: string;
   /** Data attribute value for testing */
-  category: "instruction" | "memory" | "cache" | "warp" | "sync" | "conflict" | "movement";
+  category: "instruction" | "memory" | "cache" | "warp" | "sync" | "conflict" | "movement" | "register" | "alu";
 }
 
 const EVENT_TYPE_CONFIG: Record<SimEventType, EventMarkerConfig> = {
@@ -99,6 +99,21 @@ const EVENT_TYPE_CONFIG: Record<SimEventType, EventMarkerConfig> = {
     label: "Data Movement",
     category: "movement",
   },
+  register_write: {
+    className: "bg-lime-500 rounded-full",
+    label: "Reg Write",
+    category: "register",
+  },
+  register_read: {
+    className: "bg-sky-500 rounded-full",
+    label: "Reg Read",
+    category: "register",
+  },
+  alu_execute: {
+    className: "bg-fuchsia-400 rounded-full",
+    label: "ALU",
+    category: "alu",
+  },
 };
 
 // --- Shape classes for visual distinction (requirement 18.4: shape in addition to color) ---
@@ -125,6 +140,11 @@ function getMarkerShapeClass(type: SimEventType): string {
       return "rotate-45 rounded-none"; // cross rotated
     case "data_movement":
       return "rounded-r-full rounded-l-none"; // arrow-like
+    case "register_write":
+    case "register_read":
+      return "rounded-full"; // circle
+    case "alu_execute":
+      return "rounded-full"; // circle
     default:
       return "rounded-full";
   }
@@ -157,6 +177,12 @@ function getMarkerColorClass(type: SimEventType): string {
       return "bg-red-500";
     case "data_movement":
       return "bg-cyan-500";
+    case "register_write":
+      return "bg-lime-500";
+    case "register_read":
+      return "bg-sky-500";
+    case "alu_execute":
+      return "bg-fuchsia-400";
     default:
       return "bg-zinc-400";
   }

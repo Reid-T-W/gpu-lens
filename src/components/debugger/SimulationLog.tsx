@@ -37,6 +37,12 @@ function getEventColor(type: SimEventType): string {
       return "var(--accent-amber)";
     case "sync_barrier":
       return "var(--accent-purple)";
+    case "register_write":
+      return "var(--accent-green)";
+    case "register_read":
+      return "var(--accent-cyan)";
+    case "alu_execute":
+      return "#e879f9";
     default:
       return "var(--text-secondary)";
   }
@@ -68,6 +74,12 @@ function formatEventMessage(event: SimEvent): string {
       return "CONFLICT → bank collision";
     case "sync_barrier":
       return "SYNC → barrier reached";
+    case "register_write":
+      return "REG ← data written to register";
+    case "register_read":
+      return "REG → read from register";
+    case "alu_execute":
+      return "ALU → arithmetic operation";
     default:
       return event.type;
   }

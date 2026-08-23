@@ -43,6 +43,8 @@ const LEGEND_ITEMS = [
   { label: "Cache Hit", color: "var(--accent-blue)" },
   { label: "Cache Miss", color: "var(--accent-red)" },
   { label: "Data Movement", color: "var(--accent-cyan)" },
+  { label: "Register Op", color: "var(--accent-green)" },
+  { label: "ALU Execute", color: "#e879f9" },
   { label: "Divergent Branch", color: "var(--accent-purple)" },
   { label: "Masked Lane", color: "#475569" },
 ];
@@ -58,6 +60,9 @@ function getEventDotColor(type: string): string {
     // Purple, not red — red is Cache Miss in the legend.
     case "warp_diverge": return "var(--accent-purple)";
     case "data_movement": return "var(--accent-cyan)";
+    case "register_write":
+    case "register_read": return "var(--accent-green)";
+    case "alu_execute": return "#e879f9";
     default: return "var(--text-muted)";
   }
 }

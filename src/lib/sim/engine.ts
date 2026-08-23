@@ -29,6 +29,9 @@ import type {
   CacheAccessDetails,
   DataMovementDetails,
   WarpStateChangeDetails,
+  RegisterWriteDetails,
+  RegisterReadDetails,
+  ALUExecuteDetails,
 } from "./events";
 
 import { validateSimConfig, type ValidationError } from "./schemas";
@@ -531,7 +534,7 @@ function processMemoryInstruction(
 
 /**
  * Process an ALU instruction (ADD, MUL) for a warp.
- * Generates instruction_issue event. Takes 1 cycle.
+ * Generates instruction_issue, register_read, alu_execute, and register_write events. Takes 1 cycle.
  */
 function processALUInstruction(
   warp: WarpState,
@@ -539,6 +542,15 @@ function processALUInstruction(
   ctx: EngineContext,
   events: SimEvent[]
 ): void {
+  // Determine source and destination registers
+  const dstReg = (instruction.operands[0] as { type: "register"; index: number }).index;
+  const srcRegs: number[] = [];
+  for (let i = 1; i < instruction.operands.length; i++) {
+    const op = instruction.operands[i] as { type: string; index?: number };
+    if (op.type === "register" && op.index !== undefined) srcRegs.push(op.index);
+  }
+
+  // instruction_issue
   const issueDetails: InstructionIssueDetails = {
     warpId: warp.id,
     instruction,
@@ -547,6 +559,26 @@ function processALUInstruction(
   events.push(
     createEvent(ctx, "instruction_issue", `sm-block${warp.blockId}-warp${warp.id}`, issueDetails)
   );
+
+  // Register read
+  const regReadDetails: RegisterReadDetails = {
+    warpId: warp.id,
+    registers: srcRegs,
+    registerNames: srcRegs.map(r => `R${r}`),
+    activeMask: warp.activeMask,
+    destination: "alu",
+  };
+  events.push(createEvent(ctx, "register_read", `sm-block${warp.blockId}-warp${warp.id}`, regReadDetails));
+
+  // ALU execute
+  const aluDetails: ALUExecuteDetails = {
+    warpId: warp.id,
+    operation: instruction.opcode,
+    sourceRegisters: srcRegs.map(r => `R${r}`),
+    destinationRegister: `R${dstReg}`,
+    activeMask: warp.activeMask,
+  };
+  events.push(createEvent(ctx, "alu_execute", `sm-block${warp.blockId}-warp${warp.id}`, aluDetails));
 
   // Simulate ALU operation on active threads
   for (let t = 0; t < WARP_SIZE; t++) {
@@ -566,6 +598,16 @@ function processALUInstruction(
       thread.lastInstruction = instruction.index;
     }
   }
+
+  // Register write (result)
+  const regWriteDetails: RegisterWriteDetails = {
+    warpId: warp.id,
+    register: dstReg,
+    registerName: `R${dstReg}`,
+    activeMask: warp.activeMask,
+    source: "alu",
+  };
+  events.push(createEvent(ctx, "register_write", `sm-block${warp.blockId}-warp${warp.id}`, regWriteDetails));
 }
 
 /**
@@ -612,12 +654,27 @@ function processWarpCycle(
         createEvent(ctx, "instruction_issue", `sm-block${warp.blockId}-warp${warp.id}`, issueDetails)
       );
 
+      // For STORE: emit register_read before memory access (the value being stored comes from a register)
+      if (instruction.opcode === "STORE") {
+        const srcReg = (instruction.operands[1] as { type: "register"; index: number }).index;
+        const regReadDetails: RegisterReadDetails = {
+          warpId: warp.id,
+          registers: [srcReg],
+          registerNames: [`R${srcReg}`],
+          activeMask: warp.activeMask,
+          destination: "l1",
+        };
+        events.push(createEvent(ctx, "register_read", `sm-block${warp.blockId}-warp${warp.id}`, regReadDetails));
+      }
+
       // Process memory
       stallCycles = processMemoryInstruction(warp, instruction, ctx, memHierarchy, events);
 
       // Update thread state for LOAD (simulate putting data in register)
       if (instruction.opcode === "LOAD") {
         const dstReg = (instruction.operands[0] as { type: "register"; index: number }).index;
+        const laneMask = warp.activeMask >>> 0;
+
         for (let t = 0; t < WARP_SIZE; t++) {
           if ((warp.activeMask & (1 << t)) !== 0) {
             // Deterministic value based on thread global ID
@@ -625,13 +682,45 @@ function processWarpCycle(
             warp.threads[t].lastInstruction = instruction.index;
           }
         }
+
+        // Data movement: L1 → Register (the loaded value reaches the register file)
+        const dmL1ToReg: DataMovementDetails = {
+          source: "l1",
+          destination: "register",
+          bytes: popcount(laneMask) * 4,
+          direction: "read",
+          activeMask: laneMask,
+        };
+        events.push(createEvent(ctx, "data_movement", `l1-to-register`, dmL1ToReg));
+
+        // Register write
+        const regWriteDetails: RegisterWriteDetails = {
+          warpId: warp.id,
+          register: dstReg,
+          registerName: `R${dstReg}`,
+          activeMask: laneMask,
+          source: "l1",
+        };
+        events.push(createEvent(ctx, "register_write", `sm-block${warp.blockId}-warp${warp.id}`, regWriteDetails));
       } else {
         // STORE: update lastInstruction
+        const laneMask = warp.activeMask >>> 0;
+
         for (let t = 0; t < WARP_SIZE; t++) {
           if ((warp.activeMask & (1 << t)) !== 0) {
             warp.threads[t].lastInstruction = instruction.index;
           }
         }
+
+        // Data movement: Register → L1 (the actual store write)
+        const dmRegToL1: DataMovementDetails = {
+          source: "register",
+          destination: "l1",
+          bytes: popcount(laneMask) * 4,
+          direction: "write",
+          activeMask: laneMask,
+        };
+        events.push(createEvent(ctx, "data_movement", `register-to-l1`, dmRegToL1));
       }
       break;
     }

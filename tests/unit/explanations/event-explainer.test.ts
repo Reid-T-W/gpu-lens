@@ -57,7 +57,7 @@ describe("explainEvent", () => {
 
     const result = explainEvent(event);
     expect(result).toBe(
-      "Warp 1 made a coalesced memory request to L1 Cache requiring 1 transaction at cycle 10."
+      "Warp 1 made a coalesced memory request to L1 Cache (32 active lanes, 1 transaction) at cycle 10."
     );
   });
 
@@ -79,7 +79,7 @@ describe("explainEvent", () => {
 
     const result = explainEvent(event);
     expect(result).toBe(
-      "Warp 0 made a non-coalesced memory request to VRAM requiring 4 transactions at cycle 12."
+      "Warp 0 made a non-coalesced memory request to VRAM (32 active lanes, 4 transactions) at cycle 12."
     );
   });
 
@@ -202,7 +202,7 @@ describe("explainEvent", () => {
 
     const result = explainEvent(event);
     expect(result).toBe(
-      "Warp 0 diverged with 16 active threads, wasting 16 instruction slots at cycle 35."
+      "Warp 0 diverged: 0 threads take TRUE path, 16 take FALSE path \u2192 50% SIMD efficiency (cycle 35)."
     );
   });
 
@@ -345,6 +345,9 @@ describe("getEventTypeLabel", () => {
     expect(getEventTypeLabel("sync_barrier")).toBe("Sync");
     expect(getEventTypeLabel("bank_conflict")).toBe("Conflict");
     expect(getEventTypeLabel("data_movement")).toBe("Data Move");
+    expect(getEventTypeLabel("register_write")).toBe("Reg Write");
+    expect(getEventTypeLabel("register_read")).toBe("Reg Read");
+    expect(getEventTypeLabel("alu_execute")).toBe("ALU");
   });
 });
 
@@ -363,6 +366,9 @@ describe("getEventTypeColor", () => {
       "sync_barrier",
       "bank_conflict",
       "data_movement",
+      "register_write",
+      "register_read",
+      "alu_execute",
     ] as const;
 
     for (const type of types) {
