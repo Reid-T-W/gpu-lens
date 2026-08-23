@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAppStore } from "@/store";
 import type { SimEvent } from "@/lib/sim/events";
 import type { Instruction } from "@/lib/sim/types";
@@ -136,7 +136,7 @@ const KERNEL_LINES = [
   "}",
 ];
 
-// Map step index to highlighted source line
+// Map step index to highlighted source line (fallback when no engine event sourceLine)
 function getHighlightedLine(stepIndex: number): number | null {
   switch (stepIndex) {
     case 0:
@@ -153,6 +153,26 @@ function getHighlightedLine(stepIndex: number): number | null {
       return 15; // __syncthreads();
     default:
       return null;
+  }
+}
+
+/**
+ * Maps engine sourceLine (from KernelDefinition.source, 0-indexed) to
+ * KERNEL_LINES index. The engine's source array is the compact 9-line kernel,
+ * while KERNEL_LINES is the 17-line annotated version with comments/spacing.
+ */
+function engineSourceToKernelLine(engineLine: number): number | null {
+  switch (engineLine) {
+    case 0: return 3;  // __global__ void divergentKernel(...)
+    case 1: return 4;  // int tid = threadIdx.x;
+    case 2: return 6;  // if (tid < 16) {
+    case 3: return 8;  // C[tid] = A[tid] * 2.0f;
+    case 4: return 9;  // } else {
+    case 5: return 11; // C[tid] = B[tid] + 1.0f;
+    case 6: return 12; // }
+    case 7: return 15; // __syncthreads();
+    case 8: return 16; // }
+    default: return null;
   }
 }
 
@@ -265,6 +285,8 @@ function popcount(mask: number): number {
 // ============================================================
 
 export function DivergenceCodePanel() {
+  const [traceExpanded, setTraceExpanded] = useState(false);
+
   // The global event log is the single source of truth for the current phase —
   // this panel no longer keeps its own step counter, which used to drift out of
   // sync with playback.
@@ -279,7 +301,15 @@ export function DivergenceCodePanel() {
 
   const state = DIVERGENCE_TRACE[stepIndex];
   const totalSteps = DIVERGENCE_TRACE.length;
-  const highlightedLine = getHighlightedLine(stepIndex);
+
+  // Prefer the engine event's sourceLine for highlighting so the code panel
+  // stays in sync with the event explanation overlay.
+  const currentEvent = eventLog?.events?.[currentIndex];
+  const eventSourceLine = (currentEvent as { sourceLine?: number } | undefined)?.sourceLine;
+  const highlightedLine =
+    eventSourceLine !== undefined
+      ? engineSourceToKernelLine(eventSourceLine) ?? getHighlightedLine(stepIndex)
+      : getHighlightedLine(stepIndex);
 
   // Nearest reachable phases in either direction (some phases may not appear
   // in a given event log).
@@ -324,175 +354,10 @@ export function DivergenceCodePanel() {
         </span>
       </div>
 
-      {/* Divergence Trace Card */}
-      <div className="border-b border-[var(--border-color)] px-4 py-3 bg-[var(--bg-primary)] shrink-0">
-        {/* Step label + navigation */}
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <span
-              className={`font-mono text-[11px] font-bold uppercase px-2 py-0.5 rounded ${
-                state.label === "BRANCH"
-                  ? "bg-[var(--accent-red)]/20 text-[var(--accent-red)]"
-                  : state.label === "PATH A"
-                    ? "bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]"
-                    : state.label === "PATH B"
-                      ? "bg-[var(--accent-amber)]/20 text-[var(--accent-amber)]"
-                      : state.label === "RECONVERGENCE"
-                        ? "bg-[var(--accent-green)]/20 text-[var(--accent-green)]"
-                        : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-              }`}
-            >
-              [{state.label}]
-            </span>
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
-              Step {stepIndex + 1}/{totalSteps}
-            </span>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="rounded px-2 py-0.5 font-mono text-[9px] text-[var(--text-muted)] bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors"
-            >
-              Reset
-            </button>
-            <button
-              type="button"
-              onClick={handleStepBackward}
-              disabled={prevPhase === null}
-              className="rounded px-2 py-0.5 font-mono text-[10px] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-color)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              ◀
-            </button>
-            <button
-              type="button"
-              onClick={handleStepForward}
-              disabled={nextPhase === null}
-              className="rounded px-2 py-0.5 font-mono text-[10px] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-color)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              ▶
-            </button>
-          </div>
-        </div>
-
-        {/* Instruction */}
-        <div className="font-mono text-[11px] text-[var(--accent-cyan)] mb-2">
-          PC:{" "}
-          <span className="text-[var(--text-primary)]">
-            {state.instruction}
-          </span>
-        </div>
-
-        {/* Masks */}
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[10px]">
-          <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Active Lanes</span>
-            <span className="text-[var(--accent-green)]">
-              {state.activeLanes}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Inactive Lanes</span>
-            <span className="text-[var(--text-secondary)]">
-              {state.inactiveLanes}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Diverged</span>
-            <span
-              className={
-                state.isDiverged
-                  ? "text-[var(--accent-red)]"
-                  : "text-[var(--accent-green)]"
-              }
-            >
-              {state.isDiverged ? "YES" : "NO"}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Active Count</span>
-            <span className="text-[var(--text-primary)]">
-              {popcount(state.activeMask)}/32
-            </span>
-          </div>
-        </div>
-
-        {/* Branch-specific info */}
-        {state.trueMask !== undefined && state.falseMask !== undefined && (
-          <div className="mt-2 pt-2 border-t border-[var(--border-color)] grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[10px]">
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Predicate</span>
-              <span className="text-[var(--accent-cyan)]">
-                {state.predicate}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">DIVERGENT</span>
-              <span className="text-[var(--accent-red)]">YES</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">TRUE mask</span>
-              <span className="text-[var(--accent-blue)]">
-                {formatHex(state.trueMask)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">FALSE mask</span>
-              <span className="text-[var(--accent-amber)]">
-                {formatHex(state.falseMask)}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Description */}
-        <p className="mt-2 font-mono text-[9px] text-[var(--text-muted)] leading-relaxed">
-          {state.description}
-        </p>
-      </div>
-
-      {/* Active Mask Visualization (32 lanes) */}
-      <div className="flex items-center gap-1 border-b border-[var(--border-color)] px-4 py-2 bg-[var(--bg-primary)] shrink-0">
-        <span className="font-mono text-[9px] text-[var(--text-muted)] w-16 shrink-0">
-          MASK:
-        </span>
-        <div className="flex gap-[1px]">
-          {Array.from({ length: 32 }, (_, i) => {
-            const isActive = (state.activeMask & (1 << i)) !== 0;
-            let color: string;
-            if (!isActive) {
-              color = "var(--bg-elevated)"; // masked/inactive
-            } else if (state.currentPath === "A") {
-              color = "var(--accent-blue)";
-            } else if (state.currentPath === "B") {
-              color = "var(--accent-amber)";
-            } else {
-              color = "var(--accent-green)"; // full warp
-            }
-            return (
-              <div
-                key={i}
-                className="w-2 h-4 rounded-[1px]"
-                style={{ backgroundColor: color }}
-                title={`Lane ${i}: ${isActive ? "ACTIVE" : "MASKED"}`}
-              />
-            );
-          })}
-        </div>
-        <span className="font-mono text-[8px] text-[var(--text-muted)] ml-2">
-          {formatHex(state.activeMask)}
-        </span>
-      </div>
-
-      {/* Binary mask display */}
-      <div className="px-4 py-1 border-b border-[var(--border-color)] bg-[var(--bg-primary)] shrink-0">
-        <span className="font-mono text-[8px] text-[var(--text-muted)]">
-          {formatMask(state.activeMask)}
-        </span>
-      </div>
-
-      {/* Kernel Source Code */}
-      <div className="flex-1 overflow-y-auto p-0 font-mono text-[13px] leading-6">
+      {/* Scrollable content area — kernel code + collapsible sections all scroll together */}
+      <div className="flex-1 overflow-y-auto">
+        {/* Kernel Source Code */}
+        <div className="p-0 font-mono text-[13px] leading-6">
         {KERNEL_LINES.map((line, idx) => {
           const isActive = highlightedLine === idx;
           const isPathA = idx >= 7 && idx <= 8;
@@ -526,14 +391,222 @@ export function DivergenceCodePanel() {
             </div>
           );
         })}
+        </div>
+
+      {/* Divergence State — collapsed by default */}
+      <div className="border-t border-[var(--border-color)] bg-[var(--bg-primary)]">
+        <button
+          type="button"
+          onClick={() => setTraceExpanded(prev => !prev)}
+          className="w-full flex items-center justify-between px-4 py-1.5 hover:bg-[var(--bg-elevated)] transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+              Divergence State
+            </span>
+            {/* Show the current step badge inline so user knows the state even when collapsed */}
+            <span
+              className={`font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                state.label === "BRANCH"
+                  ? "bg-[var(--accent-red)]/20 text-[var(--accent-red)]"
+                  : state.label === "PATH A"
+                    ? "bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]"
+                    : state.label === "PATH B"
+                      ? "bg-[var(--accent-amber)]/20 text-[var(--accent-amber)]"
+                      : state.label === "RECONVERGENCE"
+                        ? "bg-[var(--accent-green)]/20 text-[var(--accent-green)]"
+                        : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+              }`}
+            >
+              {state.label}
+            </span>
+            <span className="font-mono text-[9px] text-[var(--text-muted)]">
+              {popcount(state.activeMask)}/32 lanes
+            </span>
+          </div>
+          <span className="text-[var(--text-muted)] text-[11px]">
+            {traceExpanded ? "▾" : "▸"}
+          </span>
+        </button>
+        {traceExpanded && (
+          <div>
+            {/* Divergence Trace Card content */}
+            <div className="border-t border-[var(--border-color)] px-4 py-3">
+              {/* Step label + navigation */}
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`font-mono text-[11px] font-bold uppercase px-2 py-0.5 rounded ${
+                      state.label === "BRANCH"
+                        ? "bg-[var(--accent-red)]/20 text-[var(--accent-red)]"
+                        : state.label === "PATH A"
+                          ? "bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]"
+                          : state.label === "PATH B"
+                            ? "bg-[var(--accent-amber)]/20 text-[var(--accent-amber)]"
+                            : state.label === "RECONVERGENCE"
+                              ? "bg-[var(--accent-green)]/20 text-[var(--accent-green)]"
+                              : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    [{state.label}]
+                  </span>
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                    Step {stepIndex + 1}/{totalSteps}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="rounded px-2 py-0.5 font-mono text-[9px] text-[var(--text-muted)] bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleStepBackward}
+                    disabled={prevPhase === null}
+                    className="rounded px-2 py-0.5 font-mono text-[10px] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-color)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    ◀
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleStepForward}
+                    disabled={nextPhase === null}
+                    className="rounded px-2 py-0.5 font-mono text-[10px] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-color)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    ▶
+                  </button>
+                </div>
+              </div>
+
+              {/* Instruction */}
+              <div className="font-mono text-[11px] text-[var(--accent-cyan)] mb-2">
+                PC:{" "}
+                <span className="text-[var(--text-primary)]">
+                  {state.instruction}
+                </span>
+              </div>
+
+              {/* Masks */}
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[10px]">
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-muted)]">Active Lanes</span>
+                  <span className="text-[var(--accent-green)]">
+                    {state.activeLanes}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-muted)]">Inactive Lanes</span>
+                  <span className="text-[var(--text-secondary)]">
+                    {state.inactiveLanes}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-muted)]">Diverged</span>
+                  <span
+                    className={
+                      state.isDiverged
+                        ? "text-[var(--accent-red)]"
+                        : "text-[var(--accent-green)]"
+                    }
+                  >
+                    {state.isDiverged ? "YES" : "NO"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-muted)]">Active Count</span>
+                  <span className="text-[var(--text-primary)]">
+                    {popcount(state.activeMask)}/32
+                  </span>
+                </div>
+              </div>
+
+              {/* Branch-specific info */}
+              {state.trueMask !== undefined && state.falseMask !== undefined && (
+                <div className="mt-2 pt-2 border-t border-[var(--border-color)] grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[10px]">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">Predicate</span>
+                    <span className="text-[var(--accent-cyan)]">
+                      {state.predicate}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">DIVERGENT</span>
+                    <span className="text-[var(--accent-red)]">YES</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">TRUE mask</span>
+                    <span className="text-[var(--accent-blue)]">
+                      {formatHex(state.trueMask)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">FALSE mask</span>
+                    <span className="text-[var(--accent-amber)]">
+                      {formatHex(state.falseMask)}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Description */}
+              <p className="mt-2 font-mono text-[9px] text-[var(--text-muted)] leading-relaxed">
+                {state.description}
+              </p>
+            </div>
+
+            {/* Active Mask Visualization (32 lanes) */}
+            <div className="flex items-center gap-1 border-t border-[var(--border-color)] px-4 py-2">
+              <span className="font-mono text-[9px] text-[var(--text-muted)] w-16 shrink-0">
+                MASK:
+              </span>
+              <div className="flex gap-[1px]">
+                {Array.from({ length: 32 }, (_, i) => {
+                  const isActive = (state.activeMask & (1 << i)) !== 0;
+                  let color: string;
+                  if (!isActive) {
+                    color = "var(--bg-elevated)"; // masked/inactive
+                  } else if (state.currentPath === "A") {
+                    color = "var(--accent-blue)";
+                  } else if (state.currentPath === "B") {
+                    color = "var(--accent-amber)";
+                  } else {
+                    color = "var(--accent-green)"; // full warp
+                  }
+                  return (
+                    <div
+                      key={i}
+                      className="w-2 h-4 rounded-[1px]"
+                      style={{ backgroundColor: color }}
+                      title={`Lane ${i}: ${isActive ? "ACTIVE" : "MASKED"}`}
+                    />
+                  );
+                })}
+              </div>
+              <span className="font-mono text-[8px] text-[var(--text-muted)] ml-2">
+                {formatHex(state.activeMask)}
+              </span>
+            </div>
+
+            {/* Binary mask display */}
+            <div className="px-4 py-1 border-t border-[var(--border-color)]">
+              <span className="font-mono text-[8px] text-[var(--text-muted)]">
+                {formatMask(state.activeMask)}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Trace Summary (bottom) */}
-      <div className="border-t border-[var(--border-color)] px-4 py-2 bg-[var(--bg-primary)] shrink-0">
+      <div className="border-t border-[var(--border-color)] px-4 py-2 bg-[var(--bg-primary)]">
         <NoteWithHover
           label="SIMD Divergence Cost:"
           text="When a warp encounters a divergent branch, both paths execute serially on the same hardware. Each issued instruction occupies all 32 SIMD lanes, but only 16 are active — the other 16 are masked off and produce no useful work. With 3 instructions per path (LOAD, ALU, STORE), 6 instruction slots total are consumed where a non-divergent warp would need only 3. Effective SIMD utilization drops to 50%. The warp reconverges at the join point and all 32 lanes resume execution together at __syncthreads()."
         />
+      </div>
       </div>
     </div>
   );

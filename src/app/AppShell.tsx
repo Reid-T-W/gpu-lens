@@ -23,6 +23,7 @@ import { DivergenceCodePanel } from "@/components/debugger/DivergenceCodePanel";
 import { useAppStore } from "@/store";
 import { VECTOR_ADDITION_KERNEL, DIVERGENT_KERNEL } from "@/lib/sim/kernels";
 import { ARCHITECTURE_PROFILES } from "@/lib/sim/profiles";
+import { exportTracePDF } from "@/lib/export/trace-pdf";
 
 // --- Navigation items ---
 
@@ -71,17 +72,22 @@ function getEventDotColor(type: string): string {
 
 function DebuggerHeader() {
   const config = useAppStore((s) => s.config);
-  const currentIndex = useAppStore((s) => s.currentIndex);
   const simulationStatus = useAppStore((s) => s.simulationStatus);
   const stepForward = useAppStore((s) => s.stepForward);
+  const eventLog = useAppStore((s) => s.eventLog);
+  const jumpTo = useAppStore((s) => s.jumpTo);
+  const currentIndex = useAppStore((s) => s.currentIndex);
+
+  const [exporting, setExporting] = useState(false);
 
   const kernelName = config?.kernel.name ?? "vectorAdd";
-  const cycle = currentIndex;
   const gridSize = config?.launchParams.gridSize ?? 32;
   const blockSize = config?.launchParams.blockSize ?? 32;
 
-  const statusLabel = simulationStatus === "running" ? "ACTIVE - RUNNING"
-    : simulationStatus === "completed" ? "COMPLETED"
+  const eventCount = useAppStore((s) => s.eventLog?.events?.length ?? 0);
+
+  const statusLabel = simulationStatus === "running" ? "RUNNING"
+    : simulationStatus === "completed" ? `DONE · ${eventCount} events`
     : simulationStatus === "error" ? "ERROR"
     : "IDLE";
 
@@ -89,6 +95,26 @@ function DebuggerHeader() {
     : simulationStatus === "completed" ? "var(--accent-blue)"
     : simulationStatus === "error" ? "var(--accent-red)"
     : "var(--text-muted)";
+
+  const handleExport = useCallback(async () => {
+    if (!eventLog || exporting) return;
+
+    // Find the GPU visualization panel — use the SVG element's parent container
+    const svgEl = document.querySelector('[data-testid="gpu-renderer-svg"]');
+    const panel = (svgEl?.parentElement ?? svgEl?.closest('[class*="overflow-hidden"]')) as HTMLElement | null;
+    if (!panel) return;
+
+    setExporting(true);
+    const kName = config?.kernel?.name ?? "Unknown Kernel";
+
+    try {
+      await exportTracePDF(eventLog, currentIndex, kName, panel, jumpTo);
+    } catch (err) {
+      console.error("Export failed:", err);
+    } finally {
+      setExporting(false);
+    }
+  }, [eventLog, exporting, config, jumpTo, currentIndex]);
 
   return (
     <header className="flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-2">
@@ -103,8 +129,6 @@ function DebuggerHeader() {
       {/* Center: Simulation Info */}
       <div className="flex items-center gap-4 font-mono text-xs text-[var(--text-secondary)]">
         <span>Kernel: <span className="text-[var(--accent-cyan)]">{kernelName}</span></span>
-        <span className="text-[var(--text-muted)]">|</span>
-        <span>Cycle <span className="text-[var(--text-primary)]">{cycle}</span></span>
         <span className="text-[var(--text-muted)]">|</span>
         <span>Grid <span className="text-[var(--text-primary)]">1×{gridSize}</span></span>
         <span className="text-[var(--text-muted)]">|</span>
@@ -136,9 +160,11 @@ function DebuggerHeader() {
         {/* Export Trace button */}
         <button
           type="button"
-          className="rounded border border-[var(--border-color)] bg-transparent px-3 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
+          onClick={handleExport}
+          disabled={!eventLog || exporting}
+          className="rounded border border-[var(--border-color)] bg-transparent px-3 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Export Trace
+          {exporting ? "Exporting..." : "Export Trace"}
         </button>
       </div>
     </header>
@@ -437,14 +463,52 @@ function TimelineBar() {
   const isPlaying = status === "playing";
   const speeds = [0.25, 0.5, 1, 2, 4] as const;
 
+  // Tooltip state
+  const [tooltip, setTooltip] = useState<{
+    text: string;
+    color: string;
+    x: number;
+    y: number;
+  } | null>(null);
+
   // Generate event dots for the timeline (max 40 visible)
   const maxDots = 40;
   const events = eventLog?.events ?? [];
   const step = Math.max(1, Math.floor(events.length / maxDots));
   const visibleEvents = events.filter((_, idx) => idx % step === 0).slice(0, maxDots);
 
+  const handleDotHover = useCallback((e: React.MouseEvent, event: { type: string; cycle: number }) => {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setTooltip({
+      text: `${event.type.replace(/_/g, " ")} · cycle ${event.cycle}`,
+      color: getEventDotColor(event.type),
+      x: rect.left + rect.width / 2,
+      y: rect.top - 8,
+    });
+  }, []);
+
+  const handleDotLeave = useCallback(() => {
+    setTooltip(null);
+  }, []);
+
   return (
     <footer className="flex items-center gap-4 border-t border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-2">
+      {/* Fixed-position tooltip (rendered above everything) */}
+      {tooltip && (
+        <div
+          className="fixed z-[9999] pointer-events-none"
+          style={{
+            left: tooltip.x,
+            top: tooltip.y,
+            transform: "translate(-50%, -100%)",
+          }}
+        >
+          <div className="whitespace-nowrap rounded border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 py-1 font-mono text-[9px] text-[var(--text-secondary)] shadow-lg">
+            <span style={{ color: tooltip.color }}>●</span> {tooltip.text}
+          </div>
+        </div>
+      )}
+
       {/* Transport controls */}
       <div className="flex items-center gap-1.5">
         <button
@@ -494,16 +558,26 @@ function TimelineBar() {
       {/* Timeline dots */}
       <div className="flex flex-1 items-center gap-0.5 overflow-hidden">
         {visibleEvents.length > 0 ? (
-          visibleEvents.map((event, idx) => (
-            <button
-              key={event.id}
-              type="button"
-              onClick={() => jumpTo(idx * step)}
-              className="h-2.5 w-2.5 shrink-0 rounded-full transition-transform hover:scale-150"
-              style={{ backgroundColor: getEventDotColor(event.type) }}
-              aria-label={`Jump to event ${idx * step + 1}`}
-            />
-          ))
+          visibleEvents.map((event, idx) => {
+            const eventIndex = idx * step;
+            const isActive = eventIndex === currentIndex;
+            return (
+              <button
+                key={event.id}
+                type="button"
+                onClick={() => jumpTo(eventIndex)}
+                onMouseEnter={(e) => handleDotHover(e, event)}
+                onMouseLeave={handleDotLeave}
+                className={`h-2.5 w-2.5 shrink-0 rounded-full transition-all ${
+                  isActive
+                    ? "scale-[1.8] ring-2 ring-white/80 ring-offset-1 ring-offset-[var(--bg-primary)]"
+                    : "hover:scale-150"
+                }`}
+                style={{ backgroundColor: getEventDotColor(event.type) }}
+                aria-label={`Jump to event ${eventIndex + 1}: ${event.type.replace(/_/g, " ")}`}
+              />
+            );
+          })
         ) : (
           // Placeholder dots
           Array.from({ length: 20 }, (_, i) => (

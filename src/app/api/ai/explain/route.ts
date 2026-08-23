@@ -12,6 +12,7 @@ interface ExplainRequest {
   level: UserLevel;
   appState: Record<string, unknown>;
   selectedArea: Record<string, unknown>;
+  kernelSource?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -52,6 +53,11 @@ export async function POST(request: NextRequest) {
   const appStateStr = JSON.stringify(body.appState ?? {}, null, 2);
   const selectedAreaStr = JSON.stringify(body.selectedArea, null, 2);
 
+  // Build kernel context section
+  const kernelSection = body.kernelSource
+    ? `\n\nKERNEL SOURCE CODE:\n\`\`\`cuda\n${body.kernelSource}\n\`\`\`\n\nUse this kernel source to provide context about what the GPU is executing.`
+    : "";
+
   // Construct the prompt
   const prompt = `You are an AI assistant embedded inside a GPU visualization platform.
 
@@ -61,7 +67,7 @@ You are given:
 1. The current application state.
 2. The specific visualization area/object the user selected.
 3. The user's knowledge level.
-4. The user's question, or a request to "explain this".
+4. The user's question, or a request to "explain this".${body.kernelSource ? "\n5. The kernel source code currently being executed." : ""}
 
 Use the provided state as the source of truth.
 
@@ -105,7 +111,7 @@ CURRENT APPLICATION STATE:
 ${appStateStr}
 
 SELECTED AREA:
-${selectedAreaStr}
+${selectedAreaStr}${kernelSection}
 
 USER QUESTION:
 ${question}`;
@@ -118,8 +124,10 @@ ${question}`;
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 2048,
+          thinkingConfig: {
+            thinkingLevel: "minimal",
+          },
+          maxOutputTokens: 1024,
         },
       }),
     });

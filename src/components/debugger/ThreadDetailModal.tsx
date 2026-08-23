@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 
 import { useAppStore } from "@/store";
+import { ThreadDetailAI } from "./ThreadDetailAI";
 
 /**
  * ThreadDetailModal — Modal showing detailed thread execution visualization.
@@ -1067,6 +1068,7 @@ export function ThreadDetailModal({
 }: ThreadDetailModalProps) {
   const [currentStage, setCurrentStage] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [aiCollapsed, setAiCollapsed] = useState(true);
 
   const storeKernelId = useAppStore((s) => s.config?.kernel?.id) ?? "vector-addition";
   const kernelId = kernelIdProp ?? storeKernelId;
@@ -1113,6 +1115,10 @@ export function ThreadDetailModal({
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't intercept keyboard shortcuts when user is typing in an input
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+
       switch (e.key) {
         case "Escape":
           onClose();
@@ -1196,10 +1202,10 @@ export function ThreadDetailModal({
           </button>
         </div>
 
-        {/* Body: two columns */}
+        {/* Body: three columns */}
         <div className="flex flex-1 overflow-hidden min-h-0">
-          {/* Left column: Data flow visualization (65%) */}
-          <div className="w-[65%] border-r border-[#475569] p-4 overflow-y-auto">
+          {/* Left column: Data flow visualization */}
+          <div className={`${aiCollapsed ? "w-[60%]" : "w-[50%]"} border-r border-[#475569] p-4 overflow-y-auto transition-all duration-200`}>
             <h3 className="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider mb-2">
               Thread Execution Visualization
             </h3>
@@ -1208,14 +1214,67 @@ export function ThreadDetailModal({
             </div>
           </div>
 
-          {/* Right column: Kernel source (35%) */}
-          <div className="w-[35%] p-4 flex flex-col">
+          {/* Middle column: Kernel source */}
+          <div className={`${aiCollapsed ? "flex-1" : "w-[25%]"} border-r border-[#475569] p-4 flex flex-col transition-all duration-200`}>
             <h3 className="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider mb-2">
               Kernel Source
             </h3>
             <div className="flex-1 overflow-y-auto rounded border border-[#475569] bg-[#0f172a]">
               <KernelCodeViewer activeLine={stage?.kernelLine ?? 0} lines={kernelLines} />
             </div>
+          </div>
+
+          {/* Right column: AI Assistant (collapsible) */}
+          <div className={`${aiCollapsed ? "w-[32px]" : "w-[25%]"} border-l border-[#475569] flex flex-col transition-all duration-200`}>
+            {aiCollapsed ? (
+              <div className="flex flex-col items-center py-3 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setAiCollapsed(false)}
+                  className="flex flex-col items-center gap-1.5 rounded-md border border-[#60a5fa]/30 bg-[#60a5fa]/10 px-1.5 py-2.5 text-[#60a5fa] hover:bg-[#60a5fa]/20 hover:border-[#60a5fa]/50 transition-all group"
+                  title="Expand AI Explain panel"
+                  aria-label="Expand AI Explain panel"
+                >
+                  <span className="text-sm group-hover:scale-110 transition-transform">✨</span>
+                  <span className="font-mono text-[7px] font-semibold uppercase tracking-wider [writing-mode:vertical-lr] rotate-180">
+                    AI Explain
+                  </span>
+                  <span className="text-[10px] opacity-60 group-hover:opacity-100 transition-opacity">◀</span>
+                </button>
+              </div>
+            ) : (
+              <div className="p-4 flex flex-col flex-1 overflow-hidden">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider">
+                    AI Explain
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setAiCollapsed(true)}
+                    className="text-[#64748b] hover:text-[#f1f5f9] transition-colors text-[11px]"
+                    title="Collapse AI panel"
+                    aria-label="Collapse AI panel"
+                  >
+                    ▶
+                  </button>
+                </div>
+                <div className="flex-1 overflow-hidden">
+                  <ThreadDetailAI
+                    stageDescription={stage.description}
+                    stageLabel={stage.label}
+                    operation={stage.operation}
+                    threadId={threadId}
+                    warpId={warpId}
+                    smId={smId}
+                    kernelSource={isDivergent ? DIVERGENT_KERNEL_LINES.join("\n") : KERNEL_LINES.join("\n")}
+                    kernelLine={stage.kernelLine}
+                    registers={stage.registers}
+                    memoryAccess={stage.memoryAccess}
+                    aluOperation={stage.aluOperation}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

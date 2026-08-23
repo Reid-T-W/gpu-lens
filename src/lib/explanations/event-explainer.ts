@@ -66,6 +66,12 @@ function explainInstructionIssue(event: SimEvent): string {
   const opcode = details.instruction.opcode;
   const activeThreads = popcount(details.activeMask);
   const lineRef = event.sourceLine !== undefined ? ` [line ${event.sourceLine + 1}]` : "";
+
+  // BRANCH: show the branch condition for clarity
+  if (opcode === "BRANCH" && details.instruction.branchCondition) {
+    return `Warp ${details.warpId} evaluated branch predicate (${details.instruction.branchCondition}) with ${activeThreads} active threads at cycle ${event.cycle}.${lineRef}`;
+  }
+
   return `Warp ${details.warpId} issued a ${opcode} instruction with ${activeThreads} active threads at cycle ${event.cycle}.${lineRef}`;
 }
 

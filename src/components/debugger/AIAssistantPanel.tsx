@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useAppStore } from "@/store";
 import { extractAppState, extractSelectedArea } from "@/lib/ai/context-extractor";
+import { useStreamingAI } from "@/hooks/useStreamingAI";
 
 type UserLevel = "beginner" | "mid" | "expert";
 
@@ -20,59 +21,39 @@ interface AIAssistantPanelProps {
 export function AIAssistantPanel({ isMaximized = false, onToggleMaximize }: AIAssistantPanelProps) {
   const [level, setLevel] = useState<UserLevel>("beginner");
   const [question, setQuestion] = useState("");
-  const [response, setResponse] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const { response, isLoading, error, explain, abort } = useStreamingAI();
 
   const selectedEntityId = useAppStore((s) => s.selectedEntityId);
   const currentIndex = useAppStore((s) => s.currentIndex);
   const eventLog = useAppStore((s) => s.eventLog);
+  const config = useAppStore((s) => s.config);
   const currentEvent = eventLog?.events?.[currentIndex] ?? null;
 
-  // The "selected area" label shown to the user
   const selectedLabel = selectedEntityId
     ?? currentEvent?.componentId
     ?? "No area selected";
 
-  const handleExplain = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    setResponse(null);
-
+  const handleExplain = useCallback(() => {
     const appState = extractAppState();
     const selectedArea = extractSelectedArea();
 
     if (!selectedArea) {
-      setError("Please select a component in the visualization first, or step to an event.");
-      setIsLoading(false);
       return;
     }
 
-    try {
-      const res = await fetch("/api/ai/explain", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question: question.trim() || "Explain this.",
-          level,
-          appState,
-          selectedArea,
-        }),
-      });
+    explain({
+      question: question.trim() || "Explain this.",
+      level,
+      appState: appState as unknown as Record<string, unknown>,
+      selectedArea: selectedArea as unknown as Record<string, unknown>,
+      kernelSource: config?.kernel?.source,
+    });
+  }, [question, level, explain, config]);
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "An unexpected error occurred.");
-      } else {
-        setResponse(data.explanation);
-      }
-    } catch {
-      setError("Network error. Please check your connection.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [question, level]);
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => abort();
+  }, [abort]);
 
   return (
     <div className={`rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden flex flex-col ${isMaximized ? "flex-1" : "min-h-[220px]"}`}>
@@ -131,23 +112,18 @@ export function AIAssistantPanel({ isMaximized = false, onToggleMaximize }: AIAs
           className="w-full rounded border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-blue)] focus:outline-none"
         />
 
-        {/* Explain button */}
+        {/* Explain / Stop button */}
         <button
           type="button"
-          onClick={handleExplain}
-          disabled={isLoading}
-          className="w-full rounded bg-[var(--accent-blue)]/20 border border-[var(--accent-blue)]/30 px-3 py-1.5 font-mono text-[11px] text-[var(--accent-blue)] transition-colors hover:bg-[var(--accent-blue)]/30 disabled:opacity-50 disabled:cursor-not-allowed"
+          onClick={isLoading ? abort : handleExplain}
+          className={`w-full rounded border px-3 py-1.5 font-mono text-[11px] transition-colors ${
+            isLoading
+              ? "bg-[var(--accent-red)]/20 border-[var(--accent-red)]/30 text-[var(--accent-red)] hover:bg-[var(--accent-red)]/30"
+              : "bg-[var(--accent-blue)]/20 border-[var(--accent-blue)]/30 text-[var(--accent-blue)] hover:bg-[var(--accent-blue)]/30"
+          }`}
         >
-          {isLoading ? "Thinking..." : "✨ Explain this"}
+          {isLoading ? "⏹ Stop" : "✨ Explain this"}
         </button>
-
-        {/* Loading state */}
-        {isLoading && (
-          <div className="flex items-center gap-2 font-mono text-[10px] text-[var(--text-muted)]">
-            <div className="h-3 w-3 rounded-full border border-[var(--accent-blue)] border-t-transparent animate-spin" />
-            Analyzing...
-          </div>
-        )}
 
         {/* Error state */}
         {error && (
@@ -156,10 +132,11 @@ export function AIAssistantPanel({ isMaximized = false, onToggleMaximize }: AIAs
           </div>
         )}
 
-        {/* Response */}
-        {response && (
+        {/* Streaming response */}
+        {(response || isLoading) && (
           <div className={`rounded border border-[var(--border-color)] bg-[var(--bg-primary)] p-3 font-mono text-[11px] text-[var(--text-secondary)] leading-relaxed overflow-y-auto whitespace-pre-wrap ${isMaximized ? "flex-1 max-h-none" : "max-h-[200px]"}`}>
             {response}
+            {isLoading && <span className="inline-block w-1.5 h-3 bg-[var(--accent-blue)] animate-pulse ml-0.5" />}
           </div>
         )}
       </div>
