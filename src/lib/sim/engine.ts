@@ -643,6 +643,28 @@ function processWarpCycle(
     return 0;
   }
 
+  // Check if we need to switch from Path A to Path B mask
+  const pathBStart = (warp as unknown as { _pathBStartPC?: number })._pathBStartPC;
+  const falseMaskStored = (warp as unknown as { _falseMask?: number })._falseMask;
+
+  if (pathBStart !== undefined && falseMaskStored !== undefined && warp.pc === pathBStart) {
+    // Switch active mask from trueMask to falseMask for Path B
+    warp.activeMask = falseMaskStored;
+
+    // Update thread states
+    for (let t = 0; t < 32; t++) {
+      if ((falseMaskStored & (1 << t)) !== 0) {
+        warp.threads[t].state = "active";
+      } else {
+        warp.threads[t].state = "masked";
+      }
+    }
+
+    // Clean up the path switch metadata (only switch once)
+    delete (warp as unknown as { _pathBStartPC?: number })._pathBStartPC;
+    delete (warp as unknown as { _falseMask?: number })._falseMask;
+  }
+
   const instruction = instructions[warp.pc];
   let stallCycles = 0;
 
@@ -876,6 +898,10 @@ function processWarpCycle(
 
           // Store the saved mask on the warp for reconvergence
           (warp as unknown as { _savedMask?: number })._savedMask = savedMask;
+
+          // Store path boundary metadata for mask switching
+          (warp as unknown as { _falseMask?: number })._falseMask = falseMask;
+          (warp as unknown as { _pathBStartPC?: number })._pathBStartPC = instruction.pathBStartIndex ?? (warp.pc + 4);
         }
       }
       break;

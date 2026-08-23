@@ -39,6 +39,8 @@ export interface Instruction {
    * corresponds to. Used to drive the code-highlight in the UI.
    */
   sourceLine?: number;
+  /** For BRANCH instructions: the instruction index where Path B (FALSE path) begins. */
+  pathBStartIndex?: number;
 }
 
 // --- Kernel and Launch Configuration ---

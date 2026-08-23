@@ -121,6 +121,7 @@ export const DIVERGENT_KERNEL: KernelDefinition = {
       isBranch: true,
       branchCondition: "threadId < 16",
       sourceLine: 2, // "if (tid < 16) {"
+      pathBStartIndex: 4, // instruction index where Path B (FALSE path) begins
     } satisfies Instruction,
 
     // Instruction 1: LOAD A[tid] → R0 (Path A - only lanes 0-15)
