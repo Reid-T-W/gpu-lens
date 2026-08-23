@@ -20,6 +20,7 @@ import { HardwareSpecs } from "@/components/debugger/HardwareSpecs";
 import { MemoryMapView } from "@/components/debugger/MemoryMapView";
 import { AIAssistantPanel } from "@/components/debugger/AIAssistantPanel";
 import { DivergenceCodePanel } from "@/components/debugger/DivergenceCodePanel";
+import { GPULensPanel } from "@/components/gpu-lens";
 import { useAppStore } from "@/store";
 import { VECTOR_ADDITION_KERNEL, DIVERGENT_KERNEL } from "@/lib/sim/kernels";
 import { ARCHITECTURE_PROFILES } from "@/lib/sim/profiles";
@@ -27,13 +28,7 @@ import { exportTracePDF } from "@/lib/export/trace-pdf";
 
 // --- Navigation items ---
 
-type NavItem = "core-inspector" | "memory-map" | "divergence-inspector";
-
-const NAV_ITEMS: { id: NavItem; label: string; icon: string }[] = [
-  { id: "core-inspector", label: "Core Inspector", icon: "⚡" },
-  { id: "divergence-inspector", label: "Divergence Inspector", icon: "🔀" },
-  { id: "memory-map", label: "Memory Map", icon: "🗺" },
-];
+type NavItem = "gpu-lens" | "core-inspector" | "memory-map" | "divergence-inspector";
 
 // --- Legend items ---
 
@@ -182,93 +177,158 @@ function LeftSidebar({ activeNav, setActiveNav }: { activeNav: NavItem; setActiv
   const play = useAppStore((s) => s.play);
   const pause = useAppStore((s) => s.pause);
 
+  const [kernelInspectorExpanded, setKernelInspectorExpanded] = useState(false);
+
   const isPlaying = status === "playing";
+  const isGPULens = activeNav === "gpu-lens";
+  const isInspectorView = activeNav === "core-inspector" || activeNav === "divergence-inspector";
 
   return (
     <aside className="flex w-[200px] shrink-0 flex-col border-r border-[var(--border-color)] bg-[var(--bg-primary)]">
-      {/* Playback Section */}
-      <div className="border-b border-[var(--border-color)] p-3">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
-          Playback
-        </p>
-        {/* Time display */}
-        <div className="mb-3 text-center font-mono text-lg text-[var(--text-primary)]">
-          {String(Math.floor(currentIndex / 60)).padStart(2, "0")}:{String(currentIndex % 60).padStart(2, "0")}
+      {/* Playback Section — hidden when on GPU Lens (no simulation running) */}
+      {!isGPULens && (
+        <div className="border-b border-[var(--border-color)] p-3">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+            Playback
+          </p>
+          {/* Time display */}
+          <div className="mb-3 text-center font-mono text-lg text-[var(--text-primary)]">
+            {String(Math.floor(currentIndex / 60)).padStart(2, "0")}:{String(currentIndex % 60).padStart(2, "0")}
+          </div>
+          {/* Transport controls */}
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={stepBackward}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80"
+              aria-label="Step backward"
+            >
+              ◀◀
+            </button>
+            <button
+              type="button"
+              onClick={isPlaying ? pause : play}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-green)]/20 text-[var(--accent-green)] hover:bg-[var(--accent-green)]/30"
+              aria-label={isPlaying ? "Pause" : "Play"}
+            >
+              {isPlaying ? "⏸" : "▶"}
+            </button>
+            <button
+              type="button"
+              onClick={stepForward}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80"
+              aria-label="Step forward"
+            >
+              ▶▶
+            </button>
+          </div>
+          {/* Speed indicator */}
+          <div className="mt-2 text-center font-mono text-[10px] text-[var(--text-muted)]">
+            Speed: {speed}x
+          </div>
         </div>
-        {/* Transport controls */}
-        <div className="flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={stepBackward}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80"
-            aria-label="Step backward"
-          >
-            ◀◀
-          </button>
-          <button
-            type="button"
-            onClick={isPlaying ? pause : play}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-green)]/20 text-[var(--accent-green)] hover:bg-[var(--accent-green)]/30"
-            aria-label={isPlaying ? "Pause" : "Play"}
-          >
-            {isPlaying ? "⏸" : "▶"}
-          </button>
-          <button
-            type="button"
-            onClick={stepForward}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80"
-            aria-label="Step forward"
-          >
-            ▶▶
-          </button>
-        </div>
-        {/* Speed indicator */}
-        <div className="mt-2 text-center font-mono text-[10px] text-[var(--text-muted)]">
-          Speed: {speed}x
-        </div>
-      </div>
+      )}
 
-      {/* Legend Section */}
-      <div className="border-b border-[var(--border-color)] p-3">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
-          Simulation Legend
-        </p>
-        <div className="flex flex-col gap-1.5">
-          {LEGEND_ITEMS.map((item) => (
-            <div key={item.label} className="flex items-center gap-2">
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: item.color }}
-              />
-              <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                {item.label}
-              </span>
-            </div>
-          ))}
+      {/* Legend Section — only shown for inspector views */}
+      {isInspectorView && (
+        <div className="border-b border-[var(--border-color)] p-3">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+            Simulation Legend
+          </p>
+          <div className="flex flex-col gap-1.5">
+            {LEGEND_ITEMS.map((item) => (
+              <div key={item.label} className="flex items-center gap-2">
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                  {item.label}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Navigation Section */}
+      {/* Navigation Section — hierarchical */}
       <div className="flex-1 p-3">
         <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
           Navigation
         </p>
         <nav className="flex flex-col gap-1">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveNav(item.id)}
-              className={`flex items-center gap-2 rounded px-2 py-1.5 text-left font-mono text-[11px] transition-colors ${
-                activeNav === item.id
-                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/50 hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <span>{item.icon}</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
+          {/* 1. GPU Lens */}
+          <button
+            type="button"
+            onClick={() => setActiveNav("gpu-lens")}
+            className={`flex items-center gap-2 rounded px-2 py-1.5 text-left font-mono text-[11px] transition-colors ${
+              activeNav === "gpu-lens"
+                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/50 hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <span>🔍</span>
+            <span>GPU Lens</span>
+          </button>
+
+          {/* 2. Kernel Inspector — expandable */}
+          <button
+            type="button"
+            onClick={() => setKernelInspectorExpanded((prev) => !prev)}
+            className={`flex items-center gap-2 rounded px-2 py-1.5 text-left font-mono text-[11px] transition-colors ${
+              isInspectorView
+                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/50 hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <span>⚡</span>
+            <span>Kernel Inspector</span>
+            <span className="ml-auto text-[9px] text-[var(--text-muted)]">
+              {kernelInspectorExpanded ? "▾" : "▸"}
+            </span>
+          </button>
+
+          {/* Kernel Inspector sub-items */}
+          {kernelInspectorExpanded && (
+            <div className="ml-4 flex flex-col gap-1 border-l border-[var(--border-color)] pl-2">
+              <button
+                type="button"
+                onClick={() => setActiveNav("core-inspector")}
+                className={`flex items-center gap-2 rounded px-2 py-1 text-left font-mono text-[10px] transition-colors ${
+                  activeNav === "core-inspector"
+                    ? "bg-[var(--accent-green)]/10 text-[var(--accent-green)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                }`}
+              >
+                <span>Vector Addition</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveNav("divergence-inspector")}
+                className={`flex items-center gap-2 rounded px-2 py-1 text-left font-mono text-[10px] transition-colors ${
+                  activeNav === "divergence-inspector"
+                    ? "bg-[var(--accent-purple)]/10 text-[var(--accent-purple)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                }`}
+              >
+                <span>Divergence</span>
+              </button>
+            </div>
+          )}
+
+          {/* 3. Compute vs Memory Bound */}
+          <button
+            type="button"
+            onClick={() => setActiveNav("memory-map")}
+            className={`flex items-center gap-2 rounded px-2 py-1.5 text-left font-mono text-[11px] transition-colors ${
+              activeNav === "memory-map"
+                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/50 hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <span>📊</span>
+            <span>Compute vs Memory</span>
+          </button>
         </nav>
       </div>
     </aside>
@@ -599,7 +659,7 @@ function TimelineBar() {
 
 // --- Main Content Area ---
 
-function MainContent({ activeNav }: { activeNav: NavItem }) {
+function MainContent({ activeNav, setActiveNav }: { activeNav: NavItem; setActiveNav: (nav: NavItem) => void }) {
   const [leftWidth, setLeftWidth] = useState(70); // percentage for GPU diagram
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -629,6 +689,15 @@ function MainContent({ activeNav }: { activeNav: NavItem }) {
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
   }, [leftWidth]);
+
+  // GPU Lens panel — the landing view
+  if (activeNav === "gpu-lens") {
+    return (
+      <main className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-secondary)]">
+        <GPULensPanel onNavigate={(nav) => setActiveNav(nav as NavItem)} />
+      </main>
+    );
+  }
 
   // If memory-map is active, render the MemoryMapView instead of the default content
   if (activeNav === "memory-map") {
@@ -691,7 +760,7 @@ function MainContent({ activeNav }: { activeNav: NavItem }) {
 // --- AppShell Export ---
 
 export function AppShell() {
-  const [activeNav, setActiveNav] = useState<NavItem>("core-inspector");
+  const [activeNav, setActiveNav] = useState<NavItem>("gpu-lens");
   const initSimulation = useAppStore((s) => s.initSimulation);
   const runSimulation = useAppStore((s) => s.runSimulation);
   const status = useAppStore((s) => s.status);
@@ -705,7 +774,7 @@ export function AppShell() {
     if (prevNavRef.current === activeNav) return;
     prevNavRef.current = activeNav;
 
-    // Only run simulation for inspector views (not memory-map)
+    // Only run simulation for inspector views (not memory-map or gpu-lens)
     if (activeNav === "divergence-inspector") {
       const config = {
         kernel: DIVERGENT_KERNEL,
@@ -723,7 +792,7 @@ export function AppShell() {
       initSimulation(config);
       runSimulation();
     }
-    // memory-map doesn't need a simulation
+    // memory-map and gpu-lens don't need a simulation
   }, [activeNav, initSimulation, runSimulation]);
 
   // Auto-play timer: advance currentIndex when status is "playing"
@@ -743,21 +812,23 @@ export function AppShell() {
     return () => clearInterval(timer);
   }, [status, speed]);
 
+  const isGPULens = activeNav === "gpu-lens";
+
   return (
     <LiveRegionProvider>
       <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-primary)]">
         {/* Header */}
         <DebuggerHeader />
 
-        {/* Body: Left Sidebar + Main + Right Sidebar */}
+        {/* Body: Left Sidebar + Main + Right Sidebar (conditionally) */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
           <LeftSidebar activeNav={activeNav} setActiveNav={setActiveNav} />
-          <MainContent activeNav={activeNav} />
-          <RightSidebar />
+          <MainContent activeNav={activeNav} setActiveNav={setActiveNav} />
+          {!isGPULens && <RightSidebar />}
         </div>
 
-        {/* Bottom Timeline */}
-        <TimelineBar />
+        {/* Bottom Timeline — hidden on GPU Lens */}
+        {!isGPULens && <TimelineBar />}
       </div>
       <SimulationStatusAnnouncer />
     </LiveRegionProvider>
