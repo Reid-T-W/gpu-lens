@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import type { GPULensConfig, GPULensDerivedState } from "@/lib/gpu-lens/types";
 import { buildGPULensContext } from "@/lib/ai/gpu-lens-context";
 import { useStreamingAI } from "@/hooks/useStreamingAI";
+import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 
 type UserLevel = "beginner" | "mid" | "expert";
 
@@ -85,20 +86,23 @@ export function GPULensAIPanel({ config, derivedState }: GPULensAIPanelProps) {
 
         {/* Question input */}
         <div className="flex gap-2">
-          <input
-            type="text"
+          <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !isLoading) handleAsk();
+              if (e.key === "Enter" && !e.shiftKey && !isLoading) {
+                e.preventDefault();
+                handleAsk();
+              }
             }}
             placeholder="Ask about warps, blocks, threads..."
-            className="flex-1 rounded border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-blue)] focus:outline-none"
+            rows={2}
+            className="flex-1 resize-none rounded border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-blue)] focus:outline-none"
           />
           <button
             type="button"
             onClick={isLoading ? abort : handleAsk}
-            className={`shrink-0 rounded border px-3 py-1.5 font-mono text-[11px] transition-colors ${
+            className={`shrink-0 self-end rounded border px-3 py-1.5 font-mono text-[11px] transition-colors ${
               isLoading
                 ? "bg-[var(--accent-red)]/20 border-[var(--accent-red)]/30 text-[var(--accent-red)] hover:bg-[var(--accent-red)]/30"
                 : "bg-[var(--accent-blue)]/20 border-[var(--accent-blue)]/30 text-[var(--accent-blue)] hover:bg-[var(--accent-blue)]/30"
@@ -118,8 +122,8 @@ export function GPULensAIPanel({ config, derivedState }: GPULensAIPanelProps) {
         {/* Response area */}
         <div className="flex-1 overflow-y-auto rounded border border-[var(--border-color)] bg-[var(--bg-secondary)] p-3">
           {response ? (
-            <div className="font-mono text-[11px] text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">
-              {response}
+            <div className="font-mono text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <MarkdownRenderer content={response} />
               {isLoading && <span className="inline-block w-1.5 h-3 bg-[var(--accent-blue)] animate-pulse ml-0.5" />}
             </div>
           ) : (

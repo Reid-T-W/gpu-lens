@@ -50,17 +50,17 @@ export function GPULensPanel({ onNavigate }: GPULensPanelProps) {
             </h2>
             <p className="font-mono text-[11px] text-[var(--text-secondary)] leading-relaxed">
               Explore how GPU hardware organizes computation. Threads are grouped into
-              <span className="text-[var(--accent-blue)]"> warps</span> (32 threads each),
-              warps form <span className="text-[var(--accent-green)]">blocks</span>, and
-              blocks are scheduled onto
+              <span className="text-[var(--accent-green)]"> blocks</span>, and the GPU divides each
+              block&apos;s threads into
+              <span className="text-[var(--accent-blue)]"> warps</span> (typically 32 threads each).
+              Blocks are then scheduled onto
               <span className="text-[var(--accent-cyan)]"> Streaming Multiprocessors (SMs)</span>.
-              Adjust the controls below to see how changing block size and block count
-              affects the mapping.
+              Adjust the controls below to see how changing block size and block count affects the mapping.
             </p>
           </div>
 
           {/* Diagram */}
-          <GPULensDiagram derivedState={derivedState} />
+          <GPULensDiagram derivedState={derivedState} blockSize={config.blockSize} />
 
           {/* Controls */}
           <GPULensControls

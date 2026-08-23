@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useStreamingAI } from "@/hooks/useStreamingAI";
+import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 
 type UserLevel = "beginner" | "mid" | "expert";
 
@@ -149,20 +150,23 @@ export function ThreadDetailAI({
 
       {/* Question input */}
       <div className="flex gap-1">
-        <input
-          type="text"
+        <textarea
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !isLoading) handleExplain();
+            if (e.key === "Enter" && !e.shiftKey && !isLoading) {
+              e.preventDefault();
+              handleExplain();
+            }
           }}
           placeholder="Ask about this step..."
-          className="flex-1 rounded border border-[#475569] bg-[#0f172a] px-2 py-1 font-mono text-[10px] text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#60a5fa] focus:outline-none"
+          rows={2}
+          className="flex-1 resize-none rounded border border-[#475569] bg-[#0f172a] px-2 py-1 font-mono text-[10px] text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#60a5fa] focus:outline-none"
         />
         <button
           type="button"
           onClick={isLoading ? abort : handleExplain}
-          className={`shrink-0 rounded px-2 py-1 font-mono text-[9px] transition-colors ${
+          className={`shrink-0 self-end rounded px-2 py-1 font-mono text-[9px] transition-colors ${
             isLoading
               ? "bg-[#f87171]/20 text-[#f87171] border border-[#f87171]/30 hover:bg-[#f87171]/30"
               : "bg-[#60a5fa]/20 text-[#60a5fa] border border-[#60a5fa]/30 hover:bg-[#60a5fa]/30"
@@ -183,9 +187,9 @@ export function ThreadDetailAI({
       {(response || isLoading) && (
         <div
           ref={responseRef}
-          className="flex-1 overflow-y-auto rounded border border-[#475569] bg-[#0f172a] p-2 font-mono text-[10px] text-[#94a3b8] leading-relaxed whitespace-pre-wrap min-h-[60px]"
+          className="flex-1 overflow-y-auto rounded border border-[#475569] bg-[#0f172a] p-2 font-mono text-[10px] text-[#94a3b8] leading-relaxed min-h-[60px]"
         >
-          {response}
+          <MarkdownRenderer content={response} />
           {isLoading && <span className="inline-block w-1.5 h-2.5 bg-[#60a5fa] animate-pulse ml-0.5" />}
         </div>
       )}

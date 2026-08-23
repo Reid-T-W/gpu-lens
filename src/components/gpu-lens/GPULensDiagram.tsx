@@ -5,13 +5,14 @@ import type { GPULensDerivedState, WarpInfo } from "@/lib/gpu-lens/types";
 
 interface GPULensDiagramProps {
   derivedState: GPULensDerivedState;
+  blockSize: number;
 }
 
 /**
  * Interactive diagram showing 4 SMs in a 2×2 grid.
  * Each active SM shows its warps. Hovering a warp reveals 32 thread IDs.
  */
-export function GPULensDiagram({ derivedState }: GPULensDiagramProps) {
+export function GPULensDiagram({ derivedState, blockSize }: GPULensDiagramProps) {
   const { smAssignments } = derivedState;
 
   return (
@@ -27,7 +28,7 @@ export function GPULensDiagram({ derivedState }: GPULensDiagramProps) {
       {/* 2×2 SM grid */}
       <div className="grid grid-cols-2 gap-3">
         {smAssignments.map((sm) => (
-          <SMBox key={sm.smId} sm={sm} />
+          <SMBox key={sm.smId} sm={sm} blockSize={blockSize} />
         ))}
       </div>
 
@@ -49,7 +50,7 @@ export function GPULensDiagram({ derivedState }: GPULensDiagramProps) {
 
 // --- SM Box ---
 
-function SMBox({ sm }: { sm: GPULensDerivedState["smAssignments"][number] }) {
+function SMBox({ sm, blockSize }: { sm: GPULensDerivedState["smAssignments"][number]; blockSize: number }) {
   const isActive = sm.blockId !== null;
 
   return (
@@ -80,7 +81,7 @@ function SMBox({ sm }: { sm: GPULensDerivedState["smAssignments"][number] }) {
       {isActive ? (
         <div className="flex flex-col gap-1.5">
           {sm.warps.map((warp) => (
-            <WarpBox key={warp.warpId} warp={warp} />
+            <WarpBox key={warp.warpId} warp={warp} blockId={sm.blockId!} blockSize={blockSize} />
           ))}
         </div>
       ) : (
@@ -96,7 +97,7 @@ function SMBox({ sm }: { sm: GPULensDerivedState["smAssignments"][number] }) {
 
 // --- Warp Box with hover-to-reveal threads ---
 
-function WarpBox({ warp }: { warp: WarpInfo }) {
+function WarpBox({ warp, blockId, blockSize }: { warp: WarpInfo; blockId: number; blockSize: number }) {
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -126,21 +127,69 @@ function WarpBox({ warp }: { warp: WarpInfo }) {
         {isHovered && (
           <div className="mt-2 border-t border-[var(--border-color)] pt-2">
             <p className="mb-1 font-mono text-[8px] uppercase tracking-wider text-[var(--text-muted)]">
-              Thread IDs
+              Thread IDs <span className="normal-case">(hover for calculation)</span>
             </p>
             <div className="grid grid-cols-8 gap-[3px]">
-              {warp.threadIds.map((tid) => (
-                <div
-                  key={tid}
-                  className="flex h-5 w-full items-center justify-center rounded bg-[var(--accent-blue)]/15 font-mono text-[8px] text-[var(--accent-cyan)]"
-                >
-                  {tid}
-                </div>
-              ))}
+              {warp.threadIds.map((tid, localIdx) => {
+                // threadIdx.x = warpId * 32 + lane index within warp
+                const threadIdxX = warp.warpId * 32 + localIdx;
+                return (
+                  <ThreadCell
+                    key={tid}
+                    globalId={tid}
+                    threadIdxX={threadIdxX}
+                    blockIdxX={blockId}
+                    blockDimX={blockSize}
+                  />
+                );
+              })}
             </div>
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// --- Individual Thread Cell with tooltip showing ID calculation ---
+
+function ThreadCell({
+  globalId,
+  threadIdxX,
+  blockIdxX,
+  blockDimX,
+}: {
+  globalId: number;
+  threadIdxX: number;
+  blockIdxX: number;
+  blockDimX: number;
+}) {
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setShowTooltip(true)}
+      onMouseLeave={() => setShowTooltip(false)}
+    >
+      <div className="flex h-5 w-full items-center justify-center rounded bg-[var(--accent-blue)]/15 font-mono text-[8px] text-[var(--accent-cyan)] hover:bg-[var(--accent-blue)]/30 transition-colors cursor-default">
+        {globalId}
+      </div>
+
+      {/* Tooltip with calculation */}
+      {showTooltip && (
+        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-1 pointer-events-none">
+          <div className="whitespace-nowrap rounded border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 py-1.5 shadow-lg">
+            <p className="font-mono text-[8px] text-[var(--text-muted)] mb-0.5">Global Thread ID:</p>
+            <p className="font-mono text-[9px] text-[var(--accent-cyan)]">
+              blockIdx.x × blockDim.x + threadIdx.x
+            </p>
+            <p className="font-mono text-[9px] text-[var(--text-primary)]">
+              {blockIdxX} × {blockDimX} + {threadIdxX} = <span className="text-[var(--accent-green)] font-bold">{globalId}</span>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

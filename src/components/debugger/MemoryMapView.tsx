@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 
 // ============================================================
 // KERNEL DEFINITIONS
@@ -229,24 +229,13 @@ export function MemoryMapView() {
   const [selectedKernel, setSelectedKernel] = useState<string>("vector-add");
   const [n, setN] = useState(10_000_000);
   const [assumptions, setAssumptions] = useState(DEFAULT_ASSUMPTIONS);
-  const [cycle, setCycle] = useState(0);
   const [assumptionsExpanded, setAssumptionsExpanded] = useState(false);
-
-  // Animation timer
-  useEffect(() => {
-    const timer = setInterval(() => setCycle((prev) => prev + 1), 50);
-    return () => clearInterval(timer);
-  }, []);
 
   const kernel = KERNELS.find((k) => k.id === selectedKernel) ?? KERNELS[0];
   const metrics = useMemo(
     () => computeMetrics(kernel, n, assumptions),
     [kernel, n, assumptions]
   );
-
-  // Also compute metrics for the OTHER kernel (for comparison graphs)
-  const otherKernel =
-    KERNELS.find((k) => k.id !== selectedKernel) ?? KERNELS[1];
 
   return (
     <div className="flex flex-col gap-4 overflow-y-auto h-full p-4">
@@ -265,31 +254,10 @@ export function MemoryMapView() {
       {/* 4. Bottleneck Indicator */}
       <BottleneckIndicator metrics={metrics} />
 
-      {/* 5. Resource Demand Bars */}
-      <ResourceDemandBars metrics={metrics} />
-
-      {/* 6. Conceptual Memory System Activity (the animated bus) */}
-      <MemorySystemActivity
-        cycle={cycle}
-        utilization={metrics.memoryUtilization}
-        kernel={kernel}
-        assumptions={assumptions}
-        metrics={metrics}
-        n={n}
-      />
-
-      {/* 7. Performance Graphs (both kernels) */}
-      <PerformanceGraphs
-        kernel={kernel}
-        otherKernel={otherKernel}
-        n={n}
-        assumptions={assumptions}
-      />
-
-      {/* 8. Dynamic Educational Explanation */}
+      {/* 5. Dynamic Educational Explanation */}
       <DynamicExplanation kernel={kernel} metrics={metrics} n={n} />
 
-      {/* 9. Model Assumptions (collapsible) */}
+      {/* 6. Model Assumptions (collapsible) */}
       <AssumptionsPanel
         expanded={assumptionsExpanded}
         toggle={() => setAssumptionsExpanded((p) => !p)}
@@ -297,7 +265,7 @@ export function MemoryMapView() {
         setAssumptions={setAssumptions}
       />
 
-      {/* 10. Learning Sequence */}
+      {/* 7. Learning Sequence */}
       <LearningSequence />
     </div>
   );

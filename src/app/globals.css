@@ -161,3 +161,73 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Markdown AI response styles */
+.markdown-response h1,
+.markdown-response h2,
+.markdown-response h3,
+.markdown-response h4 {
+  font-family: monospace;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 0.75em;
+  margin-bottom: 0.25em;
+}
+.markdown-response h1 { font-size: 14px; }
+.markdown-response h2 { font-size: 13px; }
+.markdown-response h3 { font-size: 12px; }
+.markdown-response h4 { font-size: 11px; }
+
+.markdown-response p {
+  margin-bottom: 0.5em;
+  line-height: 1.6;
+}
+
+.markdown-response strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.markdown-response code {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-size: 0.9em;
+  color: var(--accent-cyan);
+}
+
+.markdown-response pre {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  margin: 0.5em 0;
+}
+
+.markdown-response pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.markdown-response ul,
+.markdown-response ol {
+  padding-left: 1.2em;
+  margin-bottom: 0.5em;
+}
+
+.markdown-response li {
+  margin-bottom: 0.25em;
+  line-height: 1.5;
+}
+
+.markdown-response .katex-display {
+  margin: 0.5em 0;
+  overflow-x: auto;
+}
+
+.markdown-response .katex {
+  font-size: 1em;
+}

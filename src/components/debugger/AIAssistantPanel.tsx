@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import { useAppStore } from "@/store";
 import { extractAppState, extractSelectedArea } from "@/lib/ai/context-extractor";
 import { useStreamingAI } from "@/hooks/useStreamingAI";
+import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 
 type UserLevel = "beginner" | "mid" | "expert";
 
@@ -101,15 +102,18 @@ export function AIAssistantPanel({ isMaximized = false, onToggleMaximize }: AIAs
         </div>
 
         {/* Question input */}
-        <input
-          type="text"
+        <textarea
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !isLoading) handleExplain();
+            if (e.key === "Enter" && !e.shiftKey && !isLoading) {
+              e.preventDefault();
+              handleExplain();
+            }
           }}
           placeholder="Ask about this..."
-          className="w-full rounded border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-blue)] focus:outline-none"
+          rows={2}
+          className="w-full resize-none rounded border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-blue)] focus:outline-none"
         />
 
         {/* Explain / Stop button */}
@@ -134,8 +138,8 @@ export function AIAssistantPanel({ isMaximized = false, onToggleMaximize }: AIAs
 
         {/* Streaming response */}
         {(response || isLoading) && (
-          <div className={`rounded border border-[var(--border-color)] bg-[var(--bg-primary)] p-3 font-mono text-[11px] text-[var(--text-secondary)] leading-relaxed overflow-y-auto whitespace-pre-wrap ${isMaximized ? "flex-1 max-h-none" : "max-h-[200px]"}`}>
-            {response}
+          <div className={`rounded border border-[var(--border-color)] bg-[var(--bg-primary)] p-3 font-mono text-[11px] text-[var(--text-secondary)] leading-relaxed overflow-y-auto ${isMaximized ? "flex-1 max-h-none" : "max-h-[200px]"}`}>
+            <MarkdownRenderer content={response} />
             {isLoading && <span className="inline-block w-1.5 h-3 bg-[var(--accent-blue)] animate-pulse ml-0.5" />}
           </div>
         )}
