@@ -303,56 +303,91 @@ A successful build confirms TypeScript type-checking passes and all pages compil
 
 ```
 src/
-├── app/                          # Next.js App Router
-│   ├── page.tsx                  # Root page (renders AppShell)
-│   ├── AppShell.tsx              # Main shell: header, nav, content routing, sidebars
-│   ├── layout.tsx                # Root layout with metadata and fonts
-│   ├── globals.css               # Global styles + markdown/KaTeX styles
-│   └── api/ai/explain/           # AI streaming endpoint (Gemini)
-│       ├── route.ts              # Non-streaming AI route
-│       └── stream/route.ts       # SSE streaming AI route
+├── app/                              # Next.js App Router
+│   ├── api/ai/explain/
+│   │   ├── route.ts                  # Non-streaming AI endpoint
+│   │   └── stream/route.ts           # SSE streaming AI endpoint
+│   ├── AppShell.tsx                   # Main shell: header, nav, content routing, sidebars
+│   ├── globals.css                    # Global styles + markdown/KaTeX styles
+│   ├── layout.tsx                     # Root layout with metadata and fonts
+│   └── page.tsx                       # Root page (renders AppShell)
 ├── components/
-│   ├── gpu-lens/                 # GPU Lens landing panel
-│   │   ├── GPULensPanel.tsx      # Main composed panel (diagram + controls + AI)
-│   │   ├── GPULensDiagram.tsx    # Interactive SM/warp/thread diagram
-│   │   ├── GPULensControls.tsx   # Block size and block count selectors
-│   │   └── GPULensAIPanel.tsx    # Lightweight AI panel for structural questions
-│   ├── debugger/                 # Kernel inspector components
-│   │   ├── AIAssistantPanel.tsx  # Main AI assistant (kernel inspector)
-│   │   ├── KernelCodePanel.tsx   # Annotated kernel source with line highlighting
-│   │   ├── DivergenceCodePanel.tsx # Divergence kernel source panel
-│   │   ├── MemoryMapView.tsx     # Compute vs Memory Bound analysis dashboard
-│   │   ├── SimulationLog.tsx     # Event log display
-│   │   ├── HardwareSpecs.tsx     # Architecture specs display
-│   │   ├── ThreadDetailModal.tsx # Thread pipeline detail modal
-│   │   └── ThreadDetailAI.tsx    # AI for thread detail modal
-│   ├── visualization/            # GPU chip renderer
-│   │   └── GPUComponentRenderer.tsx  # Interactive SVG GPU diagram
-│   ├── accessibility/            # ARIA live region announcers
-│   └── ui/                       # Shared UI components
-│       ├── MarkdownRenderer.tsx  # Markdown + LaTeX math renderer
-│       ├── button.tsx            # Button component
-│       └── LoadingIndicator.tsx  # Loading spinner
+│   ├── accessibility/
+│   │   ├── index.ts                   # Barrel export
+│   │   ├── LiveRegionAnnouncer.tsx    # ARIA live region provider and announcer
+│   │   └── SimulationStatusAnnouncer.tsx  # Announces simulation state changes
+│   ├── debugger/
+│   │   ├── AIAssistantPanel.tsx       # Main AI assistant (kernel inspector sidebar)
+│   │   ├── DivergenceCodePanel.tsx    # Divergence kernel source with line highlighting
+│   │   ├── HardwareSpecs.tsx          # Architecture specs display
+│   │   ├── KernelCodePanel.tsx        # Vector addition kernel source with highlighting
+│   │   ├── MemoryMapView.tsx          # Compute vs Memory Bound analysis dashboard
+│   │   ├── NoteWithHover.tsx          # Inline annotation tooltips for code panels
+│   │   ├── SimulationLog.tsx          # Event log display
+│   │   ├── ThreadDetailAI.tsx         # AI for thread detail modal
+│   │   └── ThreadDetailModal.tsx      # Thread pipeline detail modal
+│   ├── gpu-lens/
+│   │   ├── GPULensAIPanel.tsx         # Lightweight AI panel for structural questions
+│   │   ├── GPULensControls.tsx        # Block size and block count selectors
+│   │   ├── GPULensDiagram.tsx         # Interactive SM/warp/thread diagram
+│   │   ├── GPULensPanel.tsx           # Composed panel (diagram + controls + AI)
+│   │   └── index.ts                   # Barrel export
+│   ├── ui/
+│   │   ├── button.tsx                 # Button component
+│   │   └── MarkdownRenderer.tsx       # Markdown + LaTeX math renderer
+│   └── visualization/
+│       └── GPUComponentRenderer.tsx   # Interactive SVG GPU chip diagram
 ├── hooks/
-│   └── useStreamingAI.ts        # Hook for streaming AI responses via SSE
+│   └── useStreamingAI.ts             # Hook for streaming AI responses via SSE
 ├── lib/
-│   ├── gpu-lens/                 # GPU Lens data model
-│   │   ├── types.ts             # GPULensConfig, GPULensDerivedState interfaces
-│   │   └── compute.ts           # Pure function: config → derived state
-│   ├── ai/                       # AI context builders
-│   │   ├── context-extractor.ts # Extracts app state for AI (kernel inspector)
-│   │   └── gpu-lens-context.ts  # Formats GPU Lens state for AI
-│   ├── sim/                      # Simulation engine
-│   │   ├── engine.ts            # Deterministic kernel execution engine
-│   │   ├── types.ts             # SimState, WarpState, ThreadState, etc.
-│   │   ├── events.ts            # SimEvent types and details
-│   │   ├── kernels.ts           # Kernel definitions (vector add, divergent)
-│   │   ├── profiles.ts          # Architecture profiles
-│   │   └── schemas.ts           # Zod validation schemas
-│   ├── explanations/             # Event explanation logic
-│   └── export/                   # PDF trace export
-└── store/                        # Zustand state management
-    └── index.ts                  # Combined store (simulation + UI + playback slices)
+│   ├── ai/
+│   │   ├── context-extractor.ts      # Extracts app state for AI (kernel inspector)
+│   │   └── gpu-lens-context.ts       # Formats GPU Lens state for AI
+│   ├── explanations/
+│   │   └── event-explainer.ts        # Human-readable event descriptions
+│   ├── export/
+│   │   └── trace-pdf.ts             # PDF export of simulation traces
+│   ├── gpu-lens/
+│   │   ├── compute.ts               # Pure function: config → derived state
+│   │   ├── index.ts                  # Barrel export
+│   │   └── types.ts                  # GPULensConfig, GPULensDerivedState interfaces
+│   ├── sim/
+│   │   ├── engine.ts                 # Deterministic kernel execution engine
+│   │   ├── events.ts                 # SimEvent types and detail interfaces
+│   │   ├── kernels.ts               # Kernel definitions (vector add, divergent)
+│   │   ├── profiles.ts              # Architecture profiles
+│   │   ├── schemas.ts              # Zod validation schemas
+│   │   ├── sim-worker.ts           # Web Worker entry point
+│   │   ├── types.ts                # SimState, WarpState, ThreadState, etc.
+│   │   ├── worker-manager.ts       # Worker lifecycle management
+│   │   └── worker-types.ts         # Worker message type definitions
+│   └── utils.ts                     # Utility functions (cn, etc.)
+└── store/
+    ├── index.ts                      # Combined Zustand store
+    ├── playback-slice.ts             # Playback state (position, speed, play/pause)
+    ├── simulation-slice.ts           # Simulation state (config, events, status)
+    └── ui-slice.ts                   # UI state (selections, panel visibility)
+
+tests/
+├── setup.ts                          # Test setup (jsdom, testing-library)
+├── a11y/
+│   └── aria-labels-live-regions.test.tsx  # ARIA live region and announcer tests
+└── unit/
+    ├── smoke.test.ts                 # Basic smoke test
+    ├── components/
+    │   └── gpu-component-renderer.test.tsx  # GPU renderer tests
+    ├── explanations/
+    │   └── event-explainer.test.ts   # Event explanation logic tests
+    ├── sim-engine/
+    │   ├── engine.test.ts            # Simulation engine tests
+    │   └── worker-manager.test.ts    # Worker manager tests
+    ├── store/
+    │   ├── index.test.ts             # Store integration tests
+    │   ├── playback-slice.test.ts    # Playback slice tests
+    │   ├── simulation-slice.test.ts  # Simulation slice tests
+    │   └── ui-slice.test.ts          # UI slice tests
+    └── validation/
+        └── schemas.test.ts           # Zod schema validation tests
 ```
 
 ---
