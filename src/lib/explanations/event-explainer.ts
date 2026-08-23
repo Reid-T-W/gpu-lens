@@ -58,14 +58,16 @@ function explainInstructionIssue(event: SimEvent): string {
   const details = event.details as InstructionIssueDetails;
   const opcode = details.instruction.opcode;
   const activeThreads = popcount(details.activeMask);
-  return `Warp ${details.warpId} issued a ${opcode} instruction with ${activeThreads} active threads at cycle ${event.cycle}.`;
+  const lineRef = event.sourceLine !== undefined ? ` [line ${event.sourceLine + 1}]` : "";
+  return `Warp ${details.warpId} issued a ${opcode} instruction with ${activeThreads} active threads at cycle ${event.cycle}.${lineRef}`;
 }
 
 function explainMemoryRequest(event: SimEvent): string {
   const details = event.details as MemoryRequestDetails;
   const coalescedText = details.isCoalesced ? "coalesced" : "non-coalesced";
   const levelName = formatMemoryLevel(details.level);
-  return `Warp ${details.warpId} made a ${coalescedText} memory request to ${levelName} requiring ${details.transactionCount} transaction${details.transactionCount !== 1 ? "s" : ""} at cycle ${event.cycle}.`;
+  const activeLanes = popcount(details.activeMask);
+  return `Warp ${details.warpId} made a ${coalescedText} memory request to ${levelName} (${activeLanes} active lanes, ${details.transactionCount} transaction${details.transactionCount !== 1 ? "s" : ""}) at cycle ${event.cycle}.`;
 }
 
 function explainCacheHit(event: SimEvent): string {
@@ -99,10 +101,9 @@ function explainWarpResume(event: SimEvent): string {
 function explainWarpDiverge(event: SimEvent): string {
   const details = event.details as WarpStateChangeDetails;
   const activeThreads = popcount(details.activeMask);
-  const wastedText = details.wastedSlots
-    ? `, wasting ${details.wastedSlots} instruction slots`
-    : "";
-  return `Warp ${details.warpId} diverged with ${activeThreads} active threads${wastedText} at cycle ${event.cycle}.`;
+  const truePath = activeThreads - (details.wastedSlots ?? 0);
+  const falsePath = details.wastedSlots ?? 0;
+  return `Warp ${details.warpId} diverged: ${truePath} threads take TRUE path, ${falsePath} take FALSE path → 50% SIMD efficiency (cycle ${event.cycle}).`;
 }
 
 function explainWarpConverge(event: SimEvent): string {
