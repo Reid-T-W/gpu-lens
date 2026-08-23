@@ -25,8 +25,8 @@ export function GPULensDiagram({ derivedState, blockSize }: GPULensDiagramProps)
         </span>
       </div>
 
-      {/* 2×2 SM grid */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* 2×2 SM grid — single column on small mobile */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {smAssignments.map((sm) => (
           <SMBox key={sm.smId} sm={sm} blockSize={blockSize} />
         ))}

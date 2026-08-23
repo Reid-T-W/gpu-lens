@@ -65,7 +65,7 @@ function getEventDotColor(type: string): string {
 
 // --- Header Component ---
 
-function DebuggerHeader() {
+function DebuggerHeader({ onMenuToggle, mobileNavOpen }: { onMenuToggle: () => void; mobileNavOpen: boolean }) {
   const config = useAppStore((s) => s.config);
   const simulationStatus = useAppStore((s) => s.simulationStatus);
   const stepForward = useAppStore((s) => s.stepForward);
@@ -113,16 +113,25 @@ function DebuggerHeader() {
 
   return (
     <header className="flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-2">
-      {/* Left: Logo */}
+      {/* Left: Logo + mobile menu toggle */}
       <div className="flex items-center gap-3">
+        {/* Mobile hamburger */}
+        <button
+          type="button"
+          onClick={onMenuToggle}
+          className="md:hidden flex h-8 w-8 items-center justify-center rounded text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+          aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
+        >
+          {mobileNavOpen ? "✕" : "☰"}
+        </button>
         <h1 className="font-mono text-sm font-bold text-[var(--text-primary)]">
           <span className="text-[var(--accent-green)]">GPU</span>Lens
           <span className="ml-1 text-[10px] text-[var(--text-muted)]">v1.0</span>
         </h1>
       </div>
 
-      {/* Center: Simulation Info */}
-      <div className="flex items-center gap-4 font-mono text-xs text-[var(--text-secondary)]">
+      {/* Center: Simulation Info — hidden on mobile */}
+      <div className="hidden md:flex items-center gap-4 font-mono text-xs text-[var(--text-secondary)]">
         <span>Kernel: <span className="text-[var(--accent-cyan)]">{kernelName}</span></span>
         <span className="text-[var(--text-muted)]">|</span>
         <span>Grid <span className="text-[var(--text-primary)]">1×{gridSize}</span></span>
@@ -130,7 +139,7 @@ function DebuggerHeader() {
         <span>Block <span className="text-[var(--text-primary)]">{blockSize}</span></span>
       </div>
 
-      {/* Right: Status + Actions */}
+      {/* Right: Status + Actions — buttons hidden on mobile */}
       <div className="flex items-center gap-3">
         {/* Status badge */}
         <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-color)] px-3 py-1">
@@ -147,7 +156,7 @@ function DebuggerHeader() {
         <button
           type="button"
           onClick={stepForward}
-          className="rounded border border-[var(--accent-green)]/50 bg-transparent px-3 py-1 font-mono text-[11px] text-[var(--accent-green)] transition-colors hover:bg-[var(--accent-green)]/10"
+          className="hidden md:inline-flex rounded border border-[var(--accent-green)]/50 bg-transparent px-3 py-1 font-mono text-[11px] text-[var(--accent-green)] transition-colors hover:bg-[var(--accent-green)]/10"
         >
           Next Event
         </button>
@@ -157,7 +166,7 @@ function DebuggerHeader() {
           type="button"
           onClick={handleExport}
           disabled={!eventLog || exporting}
-          className="rounded border border-[var(--border-color)] bg-transparent px-3 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-40 disabled:cursor-not-allowed"
+          className="hidden md:inline-flex rounded border border-[var(--border-color)] bg-transparent px-3 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {exporting ? "Exporting..." : "Export Trace"}
         </button>
@@ -184,7 +193,7 @@ function LeftSidebar({ activeNav, setActiveNav }: { activeNav: NavItem; setActiv
   const isInspectorView = activeNav === "core-inspector" || activeNav === "divergence-inspector";
 
   return (
-    <aside className="flex w-[200px] shrink-0 flex-col border-r border-[var(--border-color)] bg-[var(--bg-primary)]">
+    <aside className="flex w-[200px] shrink-0 flex-col border-r border-[var(--border-color)] bg-[var(--bg-primary)] h-full overflow-y-auto">
       {/* Playback Section — hidden when on GPU Lens (no simulation running) */}
       {!isGPULens && (
         <div className="border-b border-[var(--border-color)] p-3">
@@ -711,46 +720,46 @@ function MainContent({ activeNav, setActiveNav }: { activeNav: NavItem; setActiv
   // If divergence-inspector is active, render GPU chip + divergence code panel
   if (activeNav === "divergence-inspector") {
     return (
-      <main ref={containerRef} className="flex flex-1 flex-row overflow-hidden bg-[var(--bg-secondary)] p-4 gap-0">
-        {/* GPU Chip Diagram (left) */}
-        <div className="overflow-hidden rounded-lg border border-[var(--border-color)]" style={{ width: `${leftWidth}%` }}>
+      <main ref={containerRef} className="flex flex-1 flex-col md:flex-row overflow-auto md:overflow-hidden bg-[var(--bg-secondary)] p-4 gap-4 md:gap-0">
+        {/* GPU Chip Diagram */}
+        <div className="overflow-hidden rounded-lg border border-[var(--border-color)] min-h-[300px] md:min-h-0 w-full" style={{ flex: `0 0 ${leftWidth}%` }}>
           <GPUComponentRenderer />
         </div>
 
-        {/* Vertical resize divider */}
+        {/* Vertical resize divider — hidden on mobile */}
         <div
-          className="w-[6px] cursor-col-resize flex items-center justify-center shrink-0 group"
+          className="hidden md:flex w-[6px] cursor-col-resize items-center justify-center shrink-0 group"
           onMouseDown={handleDividerDrag}
         >
           <div className="h-8 w-[3px] rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
         </div>
 
-        {/* Divergence Kernel Code Panel (right) */}
-        <div className="flex-1 overflow-hidden rounded-lg border border-[var(--border-color)]">
+        {/* Divergence Kernel Code Panel */}
+        <div className="flex-1 overflow-hidden rounded-lg border border-[var(--border-color)] min-h-[200px] md:min-h-0">
           <DivergenceCodePanel />
         </div>
       </main>
     );
   }
 
-  // Default: GPU chip diagram (left) + kernel code (right) — side by side
+  // Default: GPU chip diagram (left) + kernel code (right) — stacked on mobile, side by side on desktop
   return (
-    <main ref={containerRef} className="flex flex-1 flex-row overflow-hidden bg-[var(--bg-secondary)] p-4 gap-0">
-      {/* GPU Chip Diagram (left, larger) */}
-      <div className="overflow-hidden rounded-lg border border-[var(--border-color)]" style={{ width: `${leftWidth}%` }}>
+    <main ref={containerRef} className="flex flex-1 flex-col md:flex-row overflow-auto md:overflow-hidden bg-[var(--bg-secondary)] p-4 gap-4 md:gap-0">
+      {/* GPU Chip Diagram */}
+      <div className="overflow-hidden rounded-lg border border-[var(--border-color)] min-h-[300px] md:min-h-0 w-full" style={{ flex: `0 0 ${leftWidth}%` }}>
         <GPUComponentRenderer />
       </div>
 
-      {/* Vertical resize divider */}
+      {/* Vertical resize divider — hidden on mobile */}
       <div
-        className="w-[6px] cursor-col-resize flex items-center justify-center shrink-0 group"
+        className="hidden md:flex w-[6px] cursor-col-resize items-center justify-center shrink-0 group"
         onMouseDown={handleDividerDrag}
       >
         <div className="h-8 w-[3px] rounded-full bg-[var(--border-color)] group-hover:bg-[var(--accent-blue)] transition-colors" />
       </div>
 
-      {/* Kernel Code Panel (right, smaller) */}
-      <div className="flex-1 overflow-hidden rounded-lg border border-[var(--border-color)]">
+      {/* Kernel Code Panel */}
+      <div className="flex-1 overflow-hidden rounded-lg border border-[var(--border-color)] min-h-[200px] md:min-h-0">
         <KernelCodePanel />
       </div>
     </main>
@@ -761,6 +770,7 @@ function MainContent({ activeNav, setActiveNav }: { activeNav: NavItem; setActiv
 
 export function AppShell() {
   const [activeNav, setActiveNav] = useState<NavItem>("gpu-lens");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const initSimulation = useAppStore((s) => s.initSimulation);
   const runSimulation = useAppStore((s) => s.runSimulation);
   const status = useAppStore((s) => s.status);
@@ -814,21 +824,42 @@ export function AppShell() {
 
   const isGPULens = activeNav === "gpu-lens";
 
+  // Close mobile nav when navigating
+  const handleSetActiveNav = useCallback((nav: NavItem) => {
+    setActiveNav(nav);
+    setMobileNavOpen(false);
+  }, []);
+
   return (
     <LiveRegionProvider>
       <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-primary)]">
         {/* Header */}
-        <DebuggerHeader />
+        <DebuggerHeader onMenuToggle={() => setMobileNavOpen((p) => !p)} mobileNavOpen={mobileNavOpen} />
 
         {/* Body: Left Sidebar + Main + Right Sidebar (conditionally) */}
-        <div className="flex flex-1 min-h-0 overflow-hidden">
-          <LeftSidebar activeNav={activeNav} setActiveNav={setActiveNav} />
-          <MainContent activeNav={activeNav} setActiveNav={setActiveNav} />
-          {!isGPULens && <RightSidebar />}
+        <div className="flex flex-1 min-h-0 overflow-hidden relative">
+          {/* Mobile overlay backdrop */}
+          {mobileNavOpen && (
+            <div
+              className="md:hidden fixed inset-0 z-40 bg-black/50"
+              onClick={() => setMobileNavOpen(false)}
+            />
+          )}
+
+          {/* Left sidebar: hidden on mobile unless open, always visible on md+ */}
+          <div className={`
+            fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 md:relative md:translate-x-0 md:z-auto
+            ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}
+          `}>
+            <LeftSidebar activeNav={activeNav} setActiveNav={handleSetActiveNav} />
+          </div>
+
+          <MainContent activeNav={activeNav} setActiveNav={handleSetActiveNav} />
+          {!isGPULens && activeNav !== "memory-map" && <div className="hidden md:block"><RightSidebar /></div>}
         </div>
 
-        {/* Bottom Timeline — hidden on GPU Lens */}
-        {!isGPULens && <TimelineBar />}
+        {/* Bottom Timeline — hidden on GPU Lens and on mobile */}
+        {!isGPULens && <div className="hidden md:block"><TimelineBar /></div>}
       </div>
       <SimulationStatusAnnouncer />
     </LiveRegionProvider>

@@ -39,8 +39,8 @@ export function GPULensPanel({ onNavigate }: GPULensPanelProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[var(--bg-secondary)]">
-      {/* Main content area: left + right */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      {/* Main content area: stacked on mobile, side-by-side on desktop */}
+      <div className="flex flex-1 min-h-0 flex-col md:flex-row overflow-hidden">
         {/* Left: Intro + Diagram + Controls */}
         <div className="flex flex-1 flex-col overflow-y-auto p-4 gap-4">
           {/* Intro */}
@@ -70,8 +70,8 @@ export function GPULensPanel({ onNavigate }: GPULensPanelProps) {
           />
         </div>
 
-        {/* Right: AI Panel */}
-        <div className="w-[320px] shrink-0 border-l border-[var(--border-color)] p-3">
+        {/* Right: AI Panel — below on mobile, side on desktop */}
+        <div className="w-full md:w-[320px] shrink-0 border-t md:border-t-0 md:border-l border-[var(--border-color)] p-3">
           <GPULensAIPanel config={config} derivedState={derivedState} />
         </div>
       </div>
