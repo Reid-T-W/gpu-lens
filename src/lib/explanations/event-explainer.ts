@@ -136,7 +136,8 @@ function explainDataMovement(event: SimEvent): string {
   const sourceName = formatMemoryLevel(details.source);
   const destName = formatMemoryLevel(details.destination);
   const directionText = details.direction === "read" ? "read" : "write";
-  return `Data ${directionText} of ${details.bytes} bytes moved from ${sourceName} to ${destName} at cycle ${event.cycle}.`;
+  const allocNote = details.isWriteAllocate ? " (write-allocate fill for STORE)" : "";
+  return `Data ${directionText} of ${details.bytes} bytes: ${sourceName} → ${destName}${allocNote} at cycle ${event.cycle}.`;
 }
 
 function explainRegisterWrite(event: SimEvent): string {

@@ -355,7 +355,8 @@ function processMemoryInstruction(
   instruction: Instruction,
   ctx: EngineContext,
   memHierarchy: MemoryHierarchyState,
-  events: SimEvent[]
+  events: SimEvent[],
+  opcode: "LOAD" | "STORE"
 ): number {
   // Lane mask of the warp performing this access. Every event emitted below
   // describes work done on behalf of exactly these lanes, so it is threaded
@@ -393,6 +394,7 @@ function processMemoryInstruction(
     isCoalesced,
     level: "l1",
     activeMask: laneMask,
+    isStore: opcode === "STORE",
   };
   events.push(
     createEvent(ctx, "memory_request", `sm-block${warp.blockId}-warp${warp.id}`, memRequestDetails)
@@ -418,6 +420,7 @@ function processMemoryInstruction(
         isHit: true,
         evictionPolicy: "LRU",
         activeMask: laneMask,
+        ...(opcode === "STORE" ? { isWriteAllocate: true } : {}),
       };
       events.push(createEvent(ctx, "cache_hit", `l1-line${l1Result.lineIndex}`, cacheDetails));
       latency = Math.max(latency, L1_HIT_LATENCY);
@@ -434,6 +437,7 @@ function processMemoryInstruction(
         evictedLine: wasEviction ? l1Result.lineIndex : undefined,
         evictionPolicy: "LRU",
         activeMask: laneMask,
+        ...(opcode === "STORE" ? { isWriteAllocate: true } : {}),
       };
       events.push(createEvent(ctx, "cache_miss", `l1-line${l1Result.lineIndex}`, l1MissDetails));
 
@@ -456,6 +460,7 @@ function processMemoryInstruction(
           isHit: true,
           evictionPolicy: "LRU",
           activeMask: laneMask,
+          ...(opcode === "STORE" ? { isWriteAllocate: true } : {}),
         };
         events.push(createEvent(ctx, "cache_hit", `l2-line${l2Result.lineIndex}`, l2HitDetails));
 
@@ -466,6 +471,7 @@ function processMemoryInstruction(
           bytes: CACHE_LINE_SIZE,
           direction: "read",
           activeMask: laneMask,
+          ...(opcode === "STORE" ? { isWriteAllocate: true } : {}),
         };
         events.push(createEvent(ctx, "data_movement", `l2-to-l1`, dmDetails));
         latency = Math.max(latency, L2_HIT_LATENCY);
@@ -481,6 +487,7 @@ function processMemoryInstruction(
             ? l2Result.lineIndex : undefined,
           evictionPolicy: "LRU",
           activeMask: laneMask,
+          ...(opcode === "STORE" ? { isWriteAllocate: true } : {}),
         };
         events.push(createEvent(ctx, "cache_miss", `l2-line${l2Result.lineIndex}`, l2MissDetails));
 
@@ -491,6 +498,7 @@ function processMemoryInstruction(
           bytes: CACHE_LINE_SIZE,
           direction: "read",
           activeMask: laneMask,
+          ...(opcode === "STORE" ? { isWriteAllocate: true } : {}),
         };
         events.push(createEvent(ctx, "data_movement", `vram-to-l2`, dmVramToL2));
 
@@ -500,6 +508,7 @@ function processMemoryInstruction(
           bytes: CACHE_LINE_SIZE,
           direction: "read",
           activeMask: laneMask,
+          ...(opcode === "STORE" ? { isWriteAllocate: true } : {}),
         };
         events.push(createEvent(ctx, "data_movement", `l2-to-l1`, dmL2ToL1));
         latency = Math.max(latency, VRAM_LATENCY);
@@ -668,7 +677,7 @@ function processWarpCycle(
       }
 
       // Process memory
-      stallCycles = processMemoryInstruction(warp, instruction, ctx, memHierarchy, events);
+      stallCycles = processMemoryInstruction(warp, instruction, ctx, memHierarchy, events, instruction.opcode as "LOAD" | "STORE");
 
       // Update thread state for LOAD (simulate putting data in register)
       if (instruction.opcode === "LOAD") {

@@ -50,6 +50,8 @@ export interface MemoryRequestDetails {
   level: "l1" | "l2" | "vram";
   /** 32-bit lane mask of the lanes that actually participate in this access (lane 0 = LSB). */
   activeMask: number;
+  /** Whether this is a STORE (true) or LOAD (false/undefined). */
+  isStore?: boolean;
 }
 
 export interface CacheAccessDetails {
@@ -60,6 +62,8 @@ export interface CacheAccessDetails {
   evictionPolicy: "LRU";
   /** 32-bit lane mask of the lanes that actually participate in this access (lane 0 = LSB). */
   activeMask: number;
+  /** True when this cache access is triggered by a write-allocate policy during a STORE (not a LOAD). */
+  isWriteAllocate?: boolean;
 }
 
 export interface WarpStateChangeDetails {
@@ -86,6 +90,8 @@ export interface DataMovementDetails {
   direction: "read" | "write";
   /** 32-bit lane mask of the lanes that actually participate in this access (lane 0 = LSB). */
   activeMask: number;
+  /** True when this data movement is a cache-line fill for write-allocate during a STORE. */
+  isWriteAllocate?: boolean;
 }
 
 export interface RegisterWriteDetails {

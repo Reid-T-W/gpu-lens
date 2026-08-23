@@ -305,7 +305,7 @@ describe("explainEvent", () => {
 
     const result = explainEvent(event);
     expect(result).toBe(
-      "Data read of 128 bytes moved from VRAM to L2 Cache at cycle 60."
+      "Data read of 128 bytes: VRAM → L2 Cache at cycle 60."
     );
   });
 
@@ -326,7 +326,7 @@ describe("explainEvent", () => {
 
     const result = explainEvent(event);
     expect(result).toBe(
-      "Data write of 4 bytes moved from Register File to L1 Cache at cycle 65."
+      "Data write of 4 bytes: Register File → L1 Cache at cycle 65."
     );
   });
 });

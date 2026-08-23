@@ -3,6 +3,15 @@
 import { useRef, useEffect } from "react";
 import { useAppStore } from "@/store";
 import type { SimEvent, SimEventType } from "@/lib/sim/events";
+import type {
+  InstructionIssueDetails,
+  MemoryRequestDetails,
+  CacheAccessDetails,
+  DataMovementDetails,
+  RegisterWriteDetails,
+  RegisterReadDetails,
+  ALUExecuteDetails,
+} from "@/lib/sim/events";
 
 /**
  * SimulationLog — Scrollable dark log panel showing timestamped simulation events.
@@ -48,20 +57,59 @@ function getEventColor(type: SimEventType): string {
   }
 }
 
+function formatLevel(level?: string): string {
+  switch (level) {
+    case "register": return "Register";
+    case "l1": return "L1";
+    case "l2": return "L2";
+    case "vram": return "VRAM";
+    case "memory_controller": return "MemCtrl";
+    default: return level ?? "?";
+  }
+}
+
 function formatEventMessage(event: SimEvent): string {
   switch (event.type) {
-    case "instruction_issue":
-      return "ISSUE → instruction dispatched";
-    case "cache_hit":
-      return "LOAD → L1 hit";
-    case "cache_miss":
-      return "LOAD → L1 miss → L2 lookup";
+    case "instruction_issue": {
+      const details = event.details as InstructionIssueDetails;
+      const op = details?.instruction?.opcode ?? "???";
+      return `ISSUE → ${op} dispatched`;
+    }
+    case "cache_hit": {
+      const details = event.details as CacheAccessDetails;
+      const level = details?.level === "l2" ? "L2" : "L1";
+      if (details?.isWriteAllocate) {
+        return `${level} HIT → write-allocate (STORE)`;
+      }
+      return `${level} HIT → data found`;
+    }
+    case "cache_miss": {
+      const details = event.details as CacheAccessDetails;
+      const level = details?.level === "l2" ? "L2" : "L1";
+      const nextLevel = details?.level === "l1" ? "→ L2 lookup" : "→ VRAM fetch";
+      if (details?.isWriteAllocate) {
+        return `${level} MISS → allocate for STORE ${nextLevel}`;
+      }
+      return `${level} MISS ${nextLevel}`;
+    }
     case "cache_eviction":
       return "EVICT → cache line replaced";
-    case "memory_request":
-      return "MEM → memory request issued";
-    case "data_movement":
-      return "XFER → data movement";
+    case "memory_request": {
+      const details = event.details as MemoryRequestDetails;
+      if (details?.isStore) {
+        return "MEM → STORE request issued";
+      }
+      return "MEM → LOAD request issued";
+    }
+    case "data_movement": {
+      const details = event.details as DataMovementDetails;
+      const src = formatLevel(details?.source);
+      const dst = formatLevel(details?.destination);
+      if (details?.isWriteAllocate) {
+        return `XFER → ${src} → ${dst} (write-allocate)`;
+      }
+      return `XFER → ${src} → ${dst}`;
+    }
     case "warp_stall":
       return "STALL → warp waiting";
     case "warp_resume":
@@ -74,14 +122,20 @@ function formatEventMessage(event: SimEvent): string {
       return "CONFLICT → bank collision";
     case "sync_barrier":
       return "SYNC → barrier reached";
-    case "register_write":
-      return "REG ← data written to register";
-    case "register_read":
-      return "REG → read from register";
-    case "alu_execute":
-      return "ALU → arithmetic operation";
+    case "register_write": {
+      const details = event.details as RegisterWriteDetails;
+      return `REG ← ${details?.registerName ?? "?"} written`;
+    }
+    case "register_read": {
+      const details = event.details as RegisterReadDetails;
+      return `REG → read ${details?.registerNames?.join(", ") ?? "?"}`;
+    }
+    case "alu_execute": {
+      const details = event.details as ALUExecuteDetails;
+      return `ALU → ${details?.operation ?? "?"} ${details?.sourceRegisters?.join(", ") ?? ""} → ${details?.destinationRegister ?? "?"}`;
+    }
     default:
-      return event.type;
+      return "EVENT";
   }
 }
 
